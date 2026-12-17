@@ -1,0 +1,47 @@
+name: Auto-Sync BD Govt Job Circulars
+
+on:
+  schedule:
+    # Smart BD Office-Hours Schedule: 10:15 AM, 1:15 PM, 4:15 PM, 8:15 PM & 12:15 AM (BST / UTC+6)
+    - cron: "15 4,7,10,14,18 * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "pinned-circulars.json"
+      - "scripts/sync_circulars.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-circulars
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch live circulars from AllJobs Teletalk
+        run: python scripts/sync_circulars.py
+
+      - name: Commit updated circulars.json if changed
+        run: |
+          if git diff --quiet circulars.json && [ -n "$(git ls-files circulars.json)" ]; then
+            echo "No changes to circulars.json — skipping commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add circulars.json
+          git commit -m "Auto-sync live Teletalk job circulars [skip ci]"
+          git push
