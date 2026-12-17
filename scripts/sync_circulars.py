@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """
-AbedonSathi Live Government Job Circular Auto-Sync
-Fetches active official recruitment circulars from alljobs.teletalk.com.bd,
-resolves direct *.teletalk.com.bd / *.gov.bd apply portal URLs when active,
-merges optional pinned-circulars.json, removes expired circulars, and writes
-circulars.json for AbedonSathi (com.abedonsathi.app).
+AbedonSathi Live Government Job Circular Auto-Sync (v3)
+Fetches active official recruitment circulars from alljobs.teletalk.com.bd:
+  1. Primary: Official AllJobs Search API (/api/v1/published-jobs/search?searchKeyword=...)
+     including automatic multi-keyword sweep if empty search returns few/zero items.
+  2. Secondary: Next.js __NEXT_DATA__, App Router RSC chunks, HTML links & JS bundle API discovery.
+  3. Direct Portal Resolution: Concurrently probes *.teletalk.com.bd agency portals for 1-tap Apply.
+  4. Safety Guard: Never wipes existing valid circulars if Teletalk server is temporarily down.
 
 Zero external dependencies (Python 3 standard library only).
 """
@@ -28,7 +30,7 @@ PINNED_PATH = os.path.join(ROOT_DIR, "pinned-circulars.json")
 
 BD_TZ = datetime.timezone(datetime.timedelta(hours=6))
 MAX_CIRCULARS = 45
-MAX_NOTIFICATIONS = 8
+MAX_NOTIFICATIONS = 10
 REQUEST_TIMEOUT = 18
 
 USER_AGENT = (
@@ -36,12 +38,21 @@ USER_AGENT = (
     "(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
 )
 
-API_ENDPOINTS = [
-    "https://alljobs.teletalk.com.bd/api/v1/published-jobs/search?searchKeyword=",
-    "https://alljobs.teletalk.com.bd/api/v1/published-jobs?jobType=government",
-    "https://alljobs.teletalk.com.bd/api/v1/published-jobs/government",
+SEARCH_API_BASE = "https://alljobs.teletalk.com.bd/api/v1/published-jobs/search?searchKeyword="
+FALLBACK_SEARCH_KEYWORDS = [
+    "a", "e", "o", "i", "u",
+    "Department", "Directorate", "Ministry", "Bangladesh", "Office", "Board", "Authority",
 ]
-HTML_LIST_URL = "https://alljobs.teletalk.com.bd/jobs/government"
+EXTRA_API_ENDPOINTS = [
+    "https://alljobs.teletalk.com.bd/api/v1/published-jobs/government",
+    "https://alljobs.teletalk.com.bd/api/v1/published-jobs/govt",
+    "https://alljobs.teletalk.com.bd/api/v1/government-jobs",
+    "https://alljobs.teletalk.com.bd/api/v1/jobs/government",
+]
+HTML_LIST_URLS = [
+    "https://alljobs.teletalk.com.bd/jobs/government",
+    "https://alljobs.teletalk.com.bd/",
+]
 
 FALLBACK_PORTALS = [
     {
@@ -155,7 +166,7 @@ def normalize_url(raw_url: str) -> str:
 
 
 def clean_text(val) -> str:
-    if val is None:
+    if val is None or isinstance(val, (dict, list, bool)):
         return ""
     s = html_lib.unescape(str(val))
     s = re.sub(r"<[^>]+>", " ", s)
@@ -166,9 +177,8 @@ def clean_text(val) -> str:
 def extract_code(title: str, explicit_code: str = "", url: str = "") -> str:
     if explicit_code:
         c = re.sub(r"[^A-Za-z0-9]", "", str(explicit_code)).upper()
-        if 2 <= len(c) <= 14:
+        if 2 <= len(c) <= 14 and not c.isdigit():
             return c
-    # Look for short code inside parentheses e.g. "Local Government Engineering Department (LGED)"
     matches = re.findall(r"\(([A-Za-z0-9\s._-]{2,18})\)", title or "")
     for m in reversed(matches):
         cand = re.sub(r"[^A-Za-z0-9]", "", m).upper()
@@ -183,7 +193,10 @@ def extract_code(title: str, explicit_code: str = "", url: str = "") -> str:
                     return re.sub(r"[^A-Za-z0-9]", "", sub).upper()[:14]
         except Exception:
             pass
-    words = [w for w in re.findall(r"[A-Za-z]+", title or "") if w.lower() not in ("of", "the", "and", "for", "in", "office", "ministry")]
+    words = [
+        w for w in re.findall(r"[A-Za-z]+", title or "")
+        if w.lower() not in ("of", "the", "and", "for", "in", "office", "ministry", "directorate", "department", "bangladesh")
+    ]
     if words:
         return "".join(w[0] for w in words[:4]).upper()[:14]
     return "JOB"
@@ -200,12 +213,11 @@ def make_badge(code: str, title: str) -> str:
 
 
 def parse_iso_date(raw) -> str:
-    if not raw:
+    if not raw or isinstance(raw, (dict, list, bool)):
         return ""
     s = str(raw).strip()
     if not s:
         return ""
-    # YYYY-MM-DD (optionally followed by T or space)
     m = re.search(r"(20\d{2})-(\d{1,2})-(\d{1,2})", s)
     if m:
         y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
@@ -213,7 +225,6 @@ def parse_iso_date(raw) -> str:
             return datetime.date(y, mo, d).isoformat()
         except ValueError:
             return ""
-    # DD/MM/YYYY or DD-MM-YYYY
     m2 = re.search(r"(\d{1,2})[/-](\d{1,2})[/-](20\d{2})", s)
     if m2:
         d, mo, y = int(m2.group(1)), int(m2.group(2)), int(m2.group(3))
@@ -221,7 +232,6 @@ def parse_iso_date(raw) -> str:
             return datetime.date(y, mo, d).isoformat()
         except ValueError:
             return ""
-    # "16 Dec 2026" or "December 16, 2026"
     for fmt in ("%d %b %Y", "%d %B %Y", "%b %d, %Y", "%B %d, %Y"):
         try:
             return datetime.datetime.strptime(s[:24].strip(), fmt).date().isoformat()
@@ -275,17 +285,11 @@ def http_get_text(url: str, accept: str = "application/json, text/plain, */*") -
 
 
 def probe_teletalk_subdomain(code: str) -> str:
-    """
-    Checks if a short code corresponds to a live *.teletalk.com.bd apply portal
-    (e.g. lged.teletalk.com.bd, bbs.teletalk.com.bd). Returns the direct URL if live,
-    otherwise empty string so caller falls back to the AllJobs detail page.
-    """
     sub = re.sub(r"[^a-z0-9]", "", (code or "").lower())
     if not sub or len(sub) < 2 or len(sub) > 20 or sub in ("alljobs", "www", "job", "govt", "bd"):
         return ""
     host = f"{sub}.teletalk.com.bd"
 
-    # Try HTTPS first (verified), then HTTP (many BD agency subdomains use incomplete TLS or HTTP)
     for scheme, ctx in (("https", ssl.create_default_context()), ("http", None)):
         candidate = f"{scheme}://{host}/"
         try:
@@ -305,44 +309,124 @@ def probe_teletalk_subdomain(code: str) -> str:
     return ""
 
 
-def find_job_list_in_json(obj) -> list:
+def _pick_first(raw: dict, keys: tuple) -> str:
+    for k in keys:
+        if k in raw and raw[k] is not None and not isinstance(raw[k], (dict, list, bool)):
+            val = clean_text(raw[k])
+            if val:
+                return val
+    lower_map = {str(k).lower(): v for k, v in raw.items()}
+    for k in keys:
+        v = lower_map.get(k.lower())
+        if v is not None and not isinstance(v, (dict, list, bool)):
+            val = clean_text(v)
+            if val:
+                return val
+    return ""
+
+
+def _flatten_job_dict(raw: dict) -> dict:
+    flat = dict(raw)
+    for sub_key in ("organization", "company", "employer", "ministry", "department", "circular", "job", "organizationInfo", "companyInfo", "org"):
+        sub = raw.get(sub_key)
+        if isinstance(sub, dict):
+            for k, v in sub.items():
+                if not isinstance(v, (dict, list)):
+                    flat.setdefault(f"{sub_key}_{k}", v)
+                    if k not in flat or not flat[k]:
+                        flat[k] = v
+    return flat
+
+
+def _is_non_govt_item(flat: dict) -> bool:
+    for k in ("jobType", "job_type", "sector", "organizationType", "orgType", "companyType", "company_type", "categoryType"):
+        v = str(flat.get(k) or "").strip().lower()
+        if v and any(bad in v for bad in ("private", "ngo", "corporate", "non-govt", "nongovt", "foreign")):
+            return True
+    for k in ("isGovt", "is_govt", "isGovernment", "is_government"):
+        if k in flat and flat[k] is False:
+            return True
+    return False
+
+
+def _score_candidate_list(path: str, lst: list) -> int:
+    dicts = [x for x in lst if isinstance(x, dict)]
+    if not dicts:
+        return -999
+    p = path.lower()
+    score = min(len(dicts), 40)
+    if any(bad in p for bad in ("private", "ngo", "corporate", "district", "division", "menu", "banner", "faq", "slider", "footer")):
+        score -= 200
+    if any(good in p for good in ("govt", "government", "public")):
+        score += 140
+    if any(good in p for good in ("job", "circular", "org", "compan", "publish", "content", "result", "item", "data", "list")):
+        score += 35
+
+    sample_keys = " ".join(str(k).lower() for d in dicts[:3] for k in d.keys())
+    for hint in ("organization", "company", "ministry", "jobtitle", "job_title", "post", "vacancy", "opening", "deadline", "enddate", "end_date", "apply", "teletalk", "shortname", "short_name", "circular"):
+        if hint in sample_keys:
+            score += 25
+    if any(isinstance(v, str) and len(v.strip()) >= 3 for v in dicts[0].values()):
+        score += 15
+    else:
+        score -= 100
+    return score
+
+
+def find_job_lists_in_json(obj, path: str = "root", out: list | None = None) -> list:
+    if out is None:
+        out = []
     if isinstance(obj, list):
-        return obj
-    if not isinstance(obj, dict):
-        return []
-    for key in ("govtJobs", "governmentJobs", "publishedJobs", "jobs", "items", "results", "records"):
-        val = obj.get(key)
-        if isinstance(val, list) and len(val) > 0:
-            return val
-    for nest in ("data", "payload", "response", "props", "pageProps"):
-        sub = obj.get(nest)
-        if isinstance(sub, (dict, list)):
-            found = find_job_list_in_json(sub)
-            if found:
-                return found
-    return []
+        if any(isinstance(x, dict) for x in obj):
+            out.append((_score_candidate_list(path, obj), path, obj))
+        for idx, item in enumerate(obj[:5]):
+            if isinstance(item, (dict, list)):
+                find_job_lists_in_json(item, f"{path}[{idx}]", out)
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            if isinstance(v, (dict, list)):
+                find_job_lists_in_json(v, f"{path}.{k}", out)
+    return out
 
 
 def parse_job_item(raw: dict) -> dict | None:
     if not isinstance(raw, dict):
         return None
+    flat = _flatten_job_dict(raw)
+    if _is_non_govt_item(flat):
+        return None
 
-    title_en = clean_text(
-        raw.get("organizationName")
-        or raw.get("companyName")
-        or raw.get("orgName")
-        or raw.get("organization")
-        or raw.get("ministryName")
-        or raw.get("title")
-        or raw.get("name")
-        or raw.get("jobTitle")
-    )
-    title_bn = clean_text(
-        raw.get("organizationNameBn")
-        or raw.get("companyNameBn")
-        or raw.get("bnTitle")
-        or raw.get("titleBn")
-    )
+    org_en = _pick_first(flat, (
+        "organizationName", "organization_name", "organization_name_en", "orgName", "org_name",
+        "companyName", "company_name", "company_name_en", "employerName", "employer_name",
+        "ministryName", "ministry_name", "departmentName", "department_name",
+        "organization_title", "company_title", "organizationTitle", "companyTitle",
+    ))
+    post_en = _pick_first(flat, (
+        "jobTitle", "job_title", "postName", "post_name", "designation",
+        "circularTitle", "circular_title", "title", "headline", "name", "enTitle",
+    ))
+    title_en = org_en or post_en
+
+    # Generic fallback: pick best descriptive string field if none of the known keys matched
+    if not title_en:
+        best_str = ""
+        for k, v in flat.items():
+            if not isinstance(v, str):
+                continue
+            kl = str(k).lower()
+            if any(skip in kl for skip in ("logo", "image", "img", "icon", "url", "link", "date", "time", "status", "type", "color", "slug", "hash", "token")):
+                continue
+            s = clean_text(v)
+            if len(s) >= 6 and not s.startswith("http") and not s.isdigit() and len(s) > len(best_str):
+                best_str = s
+        title_en = best_str[:140]
+
+    title_bn = _pick_first(flat, (
+        "organizationNameBn", "organization_name_bn", "orgNameBn", "org_name_bn",
+        "companyNameBn", "company_name_bn", "bnTitle", "bn_title", "titleBn", "title_bn",
+        "nameBn", "name_bn", "organization_nameBn", "company_nameBn",
+    ))
     if not title_en and not title_bn:
         return None
     if not title_en:
@@ -350,152 +434,316 @@ def parse_job_item(raw: dict) -> dict | None:
     if not title_bn:
         title_bn = title_en
 
-    explicit_code = clean_text(
-        raw.get("companyShortName")
-        or raw.get("shortCode")
-        or raw.get("code")
-        or raw.get("orgCode")
-        or raw.get("prefix")
-        or raw.get("subdomain")
-    )
+    if len(title_en) < 3 or title_en.lower() in ("home", "about", "contact", "login", "register", "government", "private"):
+        return None
 
-    # Extract explicit apply/portal URL if present
+    explicit_code = _pick_first(flat, (
+        "companyShortName", "company_short_name", "organizationShortName", "organization_short_name",
+        "shortName", "short_name", "shortCode", "short_code", "companyShortCode",
+        "orgCode", "org_code", "code", "prefix", "subdomain", "slug",
+    ))
+
     explicit_url = ""
     for k in (
-        "applyUrl", "applicationUrl", "portalUrl", "applyLink",
-        "websiteUrl", "website", "url", "link", "jobUrl",
+        "applyUrl", "apply_url", "applicationUrl", "application_url",
+        "portalUrl", "portal_url", "applyLink", "apply_link",
+        "websiteUrl", "website_url", "website", "url", "link", "jobUrl", "job_url",
+        "circularUrl", "circular_url", "domain", "webAddress", "web_address",
     ):
-        cand = normalize_url(raw.get(k) or "")
+        cand = normalize_url(flat.get(k) or "")
         if cand:
             explicit_url = cand
             break
 
     # Extract AllJobs ID for fallback detail URL
-    org_id = raw.get("organizationId") or raw.get("companyId") or raw.get("id") or raw.get("circularId") or ""
-    job_id = raw.get("jobId") or raw.get("postId") or ""
+    org_id = ""
+    for ik in ("organizationId", "organization_id", "companyId", "company_id", "organization_id_fk", "employerId", "id", "circularId", "circular_id", "jobId", "job_id"):
+        v = flat.get(ik)
+        if v is not None and str(v).strip().isdigit():
+            org_id = str(v).strip()
+            break
+    job_id = ""
+    for jk in ("jobId", "job_id", "postId", "post_id", "publishedJobId", "published_job_id"):
+        v = flat.get(jk)
+        if v is not None and str(v).strip().isdigit():
+            job_id = str(v).strip()
+            break
+
     alljobs_url = ""
-    if org_id and str(org_id).strip().isdigit():
-        alljobs_url = f"https://alljobs.teletalk.com.bd/jobs/government/{str(org_id).strip()}"
-        if job_id and str(job_id).strip().isdigit():
-            alljobs_url += f"?jobId={str(job_id).strip()}"
+    if org_id:
+        alljobs_url = f"https://alljobs.teletalk.com.bd/jobs/government/{org_id}"
+        if job_id and job_id != org_id:
+            alljobs_url += f"?jobId={job_id}"
 
     code = extract_code(title_en, explicit_code, explicit_url)
 
-    # Openings / post count
     posts = 0
-    for pk in ("openings", "totalOpenings", "postCount", "vacancies", "totalVacancy", "jobCount", "posts", "noOfPost"):
-        val = raw.get(pk)
-        if val is not None:
+    for pk in (
+        "openings", "totalOpenings", "total_openings", "postCount", "post_count",
+        "vacancies", "totalVacancy", "total_vacancy", "vacancy", "jobCount", "job_count",
+        "posts", "totalPosts", "total_posts", "noOfPost", "no_of_post", "noOfPosts", "no_of_posts",
+    ):
+        val = flat.get(pk)
+        if val is not None and not isinstance(val, (dict, list, bool)):
             m_num = re.search(r"\d+", str(val))
             if m_num:
                 posts = int(m_num.group(0))
                 break
 
-    # Application deadline
     deadline = ""
     for dk in (
-        "applicationEndDate", "endDate", "deadline", "lastDate",
-        "applicationDeadline", "closingDate", "expireDate",
+        "applicationEndDate", "application_end_date", "applyEndDate", "apply_end_date",
+        "endDate", "end_date", "deadline", "lastDate", "last_date",
+        "applicationDeadline", "application_deadline", "closingDate", "closing_date",
+        "expireDate", "expire_date", "submissionEndDate", "submission_end_date",
     ):
-        d = parse_iso_date(raw.get(dk))
+        d = parse_iso_date(flat.get(dk))
         if d:
             deadline = d
             break
 
+    # Include post subtitle if both org and post name exist and differ
+    subtitle_hint = post_en if (org_en and post_en and post_en.lower() != org_en.lower()) else ""
+
     return {
         "enTitle": title_en,
         "bnTitle": title_bn,
+        "postHint": subtitle_hint[:80],
         "code": code,
         "explicitUrl": explicit_url,
-        "alljobsUrl": alljobs_url or HTML_LIST_URL,
+        "alljobsUrl": alljobs_url or HTML_LIST_URLS[0],
         "posts": posts,
         "deadline": deadline,
     }
 
 
-def fetch_from_api() -> list:
-    for ep in API_ENDPOINTS:
-        try:
-            print(f"[INFO] Trying API: {ep}")
-            body = http_get_text(ep, accept="application/json, text/plain, */*")
-            data = json.loads(body)
-            items = find_job_list_in_json(data)
-            parsed = []
-            for raw in items:
-                item = parse_job_item(raw)
-                if item:
-                    parsed.append(item)
-            if parsed:
-                print(f"[OK] Fetched {len(parsed)} government circulars from API.")
-                return parsed
-        except Exception as exc:
-            print(f"[WARN] API endpoint failed ({ep}): {exc}")
+def extract_jobs_from_json_payload(data, source_label: str) -> list:
+    candidates = find_job_lists_in_json(data)
+    candidates.sort(key=lambda x: x[0], reverse=True)
+    for score, path, lst in candidates:
+        if score < 0:
+            continue
+        parsed = []
+        for raw in lst:
+            item = parse_job_item(raw)
+            if item:
+                parsed.append(item)
+        if parsed:
+            sample_keys = list(lst[0].keys())[:12] if lst and isinstance(lst[0], dict) else []
+            print(f"[OK] Extracted {len(parsed)} circulars from {source_label} (path={path}, score={score}, keys={sample_keys}).")
+            return parsed
+
+    if isinstance(data, dict):
+        keys = list(data.keys())[:12]
+        preview = json.dumps(data, ensure_ascii=False)[:320]
+        print(f"[DEBUG] {source_label} returned JSON dict keys={keys}, preview={preview}")
+    elif isinstance(data, list):
+        sample = json.dumps(data[:1], ensure_ascii=False)[:320]
+        print(f"[DEBUG] {source_label} returned JSON list len={len(data)}, sample={sample}")
     return []
 
 
-def fetch_from_html() -> list:
-    try:
-        print(f"[INFO] Trying HTML fallback: {HTML_LIST_URL}")
-        page = http_get_text(HTML_LIST_URL, accept="text/html,application/xhtml+xml,*/*")
+def fetch_from_endpoints(endpoints: list, merge_all: bool = False) -> list:
+    seen_eps = set()
+    collected = []
+    seen_keys = set()
 
-        # 1. Try Next.js __NEXT_DATA__ JSON payload
-        m_next = re.search(r'<script[^>]+id=["\']__NEXT_DATA__["\'][^>]*>(.*?)</script>', page, re.S | re.I)
-        if m_next:
-            try:
-                nd = json.loads(m_next.group(1))
-                items = find_job_list_in_json(nd)
-                parsed = [p for p in (parse_job_item(x) for x in items) if p]
-                if parsed:
-                    print(f"[OK] Parsed {len(parsed)} circulars from __NEXT_DATA__.")
-                    return parsed
-            except Exception as exc:
-                print(f"[WARN] __NEXT_DATA__ parse failed: {exc}")
-
-        # 2. Parse job links / cards directly from HTML
-        parsed = []
-        seen_urls = set()
-        link_pat = re.compile(
-            r'<a[^>]+href=["\'](/jobs/government/\d+(?:\?[^"\']*)?)["\'][^>]*>(.*?)</a>',
-            re.S | re.I,
-        )
-        for m in link_pat.finditer(page):
-            href = m.group(1)
-            full_url = normalize_url(href)
-            if not full_url or full_url in seen_urls:
+    for ep in endpoints:
+        if not ep or ep in seen_eps:
+            continue
+        seen_eps.add(ep)
+        try:
+            print(f"[INFO] Trying API: {ep}")
+            body = http_get_text(ep, accept="application/json, text/plain, */*")
+            stripped = body.lstrip()
+            if not stripped or stripped[0] not in ("{", "["):
+                print(f"[DEBUG] Non-JSON response from {ep}: {stripped[:120]!r}")
                 continue
-            # Grab surrounding card context (~500 chars before link) for organization name & openings
-            start = max(0, m.start() - 500)
-            ctx_chunk = clean_text(page[start : m.end() + 120])
-            link_text = clean_text(m.group(2))
-            title_cand = link_text
-            if not title_cand or title_cand.lower() in ("view job", "see openings", "apply now", "details", "apply"):
-                # Extract organization name before "Openings:"
-                m_org = re.search(r"([A-Za-z0-9,.\-&'\u0980-\u09FF ]{6,140}\([A-Za-z0-9\s_-]{2,18}\))", ctx_chunk)
-                if m_org:
-                    title_cand = clean_text(m_org.group(1))
-                else:
-                    continue
-            posts = 0
-            m_open = re.search(r"Openings?\s*[:\-]?\s*(\d+)", ctx_chunk, re.I)
-            if m_open:
-                posts = int(m_open.group(1))
-            code = extract_code(title_cand, "", full_url)
-            seen_urls.add(full_url)
-            parsed.append({
-                "enTitle": title_cand,
-                "bnTitle": title_cand,
-                "code": code,
-                "explicitUrl": "",
-                "alljobsUrl": full_url,
-                "posts": posts,
-                "deadline": "",
-            })
-        if parsed:
-            print(f"[OK] Parsed {len(parsed)} circulars from HTML cards.")
-        return parsed
-    except Exception as exc:
-        print(f"[WARN] HTML fallback failed: {exc}")
+            data = json.loads(body)
+            parsed = extract_jobs_from_json_payload(data, ep)
+            if parsed:
+                for it in parsed:
+                    k = (it.get("code", ""), it.get("enTitle", "").lower())
+                    if k not in seen_keys:
+                        seen_keys.add(k)
+                        collected.append(it)
+                if not merge_all and len(collected) >= 8:
+                    return collected
+        except Exception as exc:
+            print(f"[WARN] API endpoint failed ({ep}): {exc}")
+    return collected
+
+
+def fetch_alljobs_search_api() -> list:
+    # 1. Try empty keyword first (gets full active list if backend permits)
+    primary = fetch_from_endpoints([SEARCH_API_BASE], merge_all=False)
+    if len(primary) >= 8:
+        return primary
+
+    # 2. If empty keyword returned 0 or only a handful, sweep broad vowels & govt keywords
+    print(f"[INFO] Primary search returned {len(primary)} item(s); running multi-keyword sweep...")
+    kw_urls = [SEARCH_API_BASE + urllib.parse.quote(kw) for kw in FALLBACK_SEARCH_KEYWORDS]
+    swept = fetch_from_endpoints(kw_urls, merge_all=True)
+
+    combined = list(primary)
+    seen = {(x.get("code", ""), x.get("enTitle", "").lower()) for x in combined}
+    for it in swept:
+        k = (it.get("code", ""), it.get("enTitle", "").lower())
+        if k not in seen:
+            seen.add(k)
+            combined.append(it)
+    return combined
+
+
+def extract_rsc_json_chunks(page: str) -> list:
+    parsed = []
+    pushes = re.findall(r'self\.__next_f\.push\(\[\s*\d+\s*,\s*"((?:[^"\\]|\\.)*)"\s*\]\)', page, re.S)
+    if not pushes:
         return []
+    combined = []
+    for raw_str in pushes:
+        try:
+            decoded = json.loads('"' + raw_str + '"')
+            combined.append(decoded)
+        except Exception:
+            continue
+    blob = "\n".join(combined)
+    for m in re.finditer(r'\[(?:\s*\{[^{}]{20,}\}\s*,?){2,}\]', blob):
+        chunk = m.group(0)
+        if not any(k in chunk.lower() for k in ("organization", "company", "teletalk", "openings", "job")):
+            continue
+        try:
+            arr = json.loads(chunk)
+            items = extract_jobs_from_json_payload(arr, "RSC_chunk")
+            if items:
+                parsed.extend(items)
+                break
+        except Exception:
+            continue
+    return parsed
+
+
+def discover_api_endpoints_from_html(page: str) -> list:
+    found_paths = []
+    for p in re.findall(r'["\'](/api/(?:v\d+/)?[a-zA-Z0-9/_-]{3,80}(?:\?[a-zA-Z0-9_=&%-]{0,60})?)["\']', page):
+        if any(k in p.lower() for k in ("job", "gov", "circ", "org", "comp", "publish")):
+            found_paths.append(p)
+
+    script_srcs = re.findall(r'<script[^>]+src=["\']([^"\']+\.js(?:\?[^"\']*)?)["\']', page, re.I)
+    candidates = []
+    for src in script_srcs:
+        if src.startswith("//"):
+            u = "https:" + src
+        elif src.startswith("/"):
+            u = "https://alljobs.teletalk.com.bd" + src
+        elif src.startswith("https://alljobs.teletalk.com.bd/"):
+            u = src
+        else:
+            continue
+        prio = 0
+        low = u.lower()
+        if any(k in low for k in ("government", "jobs", "page", "index", "main", "app")):
+            prio = 2
+        elif "/_next/static/chunks/" in low or "/assets/" in low:
+            prio = 1
+        candidates.append((prio, u))
+
+    candidates.sort(key=lambda x: x[0], reverse=True)
+    for _, js_url in candidates[:8]:
+        try:
+            js_text = http_get_text(js_url, accept="application/javascript, text/javascript, */*")
+            for p in re.findall(r'["\']((?:https://alljobs\.teletalk\.com\.bd)?/api/(?:v\d+/)?[a-zA-Z0-9/_-]{3,90}(?:\?[a-zA-Z0-9_=&%-]{0,60})?)["\']', js_text):
+                if any(k in p.lower() for k in ("job", "gov", "circ", "org", "comp", "publish")):
+                    found_paths.append(p)
+        except Exception:
+            continue
+
+    discovered_urls = []
+    seen = set()
+    for p in found_paths:
+        if "${" in p or any(skip in p.lower() for skip in ("auth", "login", "register", "profile", "apply/", "payment", "user")):
+            continue
+        full = p if p.startswith("http") else ("https://alljobs.teletalk.com.bd" + p)
+        if full not in seen:
+            seen.add(full)
+            discovered_urls.append(full)
+    if discovered_urls:
+        print(f"[INFO] Auto-discovered {len(discovered_urls)} API path(s) from site JS: {discovered_urls[:6]}")
+    return discovered_urls[:10]
+
+
+def fetch_from_html() -> list:
+    for list_url in HTML_LIST_URLS:
+        try:
+            print(f"[INFO] Trying HTML & bundle discovery: {list_url}")
+            page = http_get_text(list_url, accept="text/html,application/xhtml+xml,*/*")
+            print(f"[DEBUG] HTML length={len(page)} from {list_url}")
+
+            m_next = re.search(r'<script[^>]+id=["\']__NEXT_DATA__["\'][^>]*>(.*?)</script>', page, re.S | re.I)
+            if m_next:
+                try:
+                    nd = json.loads(m_next.group(1))
+                    parsed = extract_jobs_from_json_payload(nd, "__NEXT_DATA__")
+                    if parsed:
+                        return parsed
+                except Exception as exc:
+                    print(f"[WARN] __NEXT_DATA__ parse failed: {exc}")
+
+            rsc_items = extract_rsc_json_chunks(page)
+            if rsc_items:
+                return rsc_items
+
+            parsed = []
+            seen_urls = set()
+            link_pat = re.compile(
+                r'<a[^>]+href=["\']((?:/jobs/government/[^"\']+|https?://[a-z0-9-]+\.teletalk\.com\.bd/?[^"\']*))["\'][^>]*>(.*?)</a>',
+                re.S | re.I,
+            )
+            for m in link_pat.finditer(page):
+                href = m.group(1)
+                full_url = normalize_url(href)
+                if not full_url or full_url in seen_urls:
+                    continue
+                if re.match(r"^https?://(?:www\.|alljobs\.)?teletalk\.com\.bd/?(?:jobs/government/?)?$", full_url, re.I):
+                    continue
+                start = max(0, m.start() - 500)
+                ctx_chunk = clean_text(page[start : m.end() + 120])
+                link_text = clean_text(m.group(2))
+                title_cand = link_text
+                if not title_cand or title_cand.lower() in ("view job", "see openings", "apply now", "details", "apply", "view"):
+                    m_org = re.search(r"([A-Za-z0-9,.\-&'\u0980-\u09FF ]{6,140}\([A-Za-z0-9\s_-]{2,18}\))", ctx_chunk)
+                    if m_org:
+                        title_cand = clean_text(m_org.group(1))
+                    else:
+                        continue
+                posts = 0
+                m_open = re.search(r"Openings?\s*[:\-]?\s*(\d+)", ctx_chunk, re.I)
+                if m_open:
+                    posts = int(m_open.group(1))
+                code = extract_code(title_cand, "", full_url)
+                seen_urls.add(full_url)
+                parsed.append({
+                    "enTitle": title_cand,
+                    "bnTitle": title_cand,
+                    "postHint": "",
+                    "code": code,
+                    "explicitUrl": full_url if ".teletalk.com.bd" in full_url and "alljobs." not in full_url else "",
+                    "alljobsUrl": full_url,
+                    "posts": posts,
+                    "deadline": "",
+                })
+            if parsed:
+                print(f"[OK] Parsed {len(parsed)} circulars from HTML cards.")
+                return parsed
+
+            discovered = discover_api_endpoints_from_html(page)
+            if discovered:
+                disc_items = fetch_from_endpoints(discovered, merge_all=False)
+                if disc_items:
+                    return disc_items
+        except Exception as exc:
+            print(f"[WARN] HTML fallback failed ({list_url}): {exc}")
+    return []
 
 
 def build_circular_record(item: dict, resolved_portal_url: str) -> dict | None:
@@ -509,9 +757,13 @@ def build_circular_record(item: dict, resolved_portal_url: str) -> dict | None:
     badge = make_badge(code, item.get("enTitle", ""))
     posts = int(item.get("posts") or 0)
     deadline = item.get("deadline") or ""
+    post_hint = clean_text(item.get("postHint") or "")
 
     bn_parts = []
     en_parts = []
+    if post_hint:
+        bn_parts.append(post_hint)
+        en_parts.append(post_hint)
     if posts > 0:
         bn_parts.append(f"{str(posts).translate(BN_DIGITS)}টি পদ")
         en_parts.append(f"{posts} opening{'s' if posts != 1 else ''}")
@@ -551,16 +803,17 @@ def load_json_safe(path: str) -> dict:
 def main() -> int:
     now_bd = datetime.datetime.now(BD_TZ)
     today_bd = now_bd.date()
-    print(f"[INFO] Starting AbedonSathi circular sync at {now_bd.isoformat()}")
+    print(f"[INFO] Starting AbedonSathi circular sync v3 at {now_bd.isoformat()}")
 
     existing = load_json_safe(OUTPUT_PATH)
     pinned_cfg = load_json_safe(PINNED_PATH)
 
-    raw_live = fetch_from_api()
+    raw_live = fetch_alljobs_search_api()
+    if not raw_live:
+        raw_live = fetch_from_endpoints(EXTRA_API_ENDPOINTS, merge_all=False)
     if not raw_live:
         raw_live = fetch_from_html()
 
-    # Resolve direct Teletalk agency portals concurrently for up to 35 jobs (fast ~4-6s total)
     live_circulars = []
     if raw_live:
         candidates = raw_live[:MAX_CIRCULARS]
@@ -591,7 +844,6 @@ def main() -> int:
             if rec:
                 live_circulars.append(rec)
 
-    # Merge pinned circulars (manual overrides always come first)
     merged = []
     seen_keys = set()
 
@@ -643,14 +895,12 @@ def main() -> int:
         for old_c in existing.get("circulars", []):
             add_unique(old_c)
 
-    # Ensure core official portals exist if only the pinned AllJobs item is present
     if len(merged) <= 1:
         for fb in FALLBACK_PORTALS[1:]:
             add_unique(fb)
 
     merged = merged[:MAX_CIRCULARS]
 
-    # Auto-build notifications from top live circulars + any manual pinned notifications
     notifications = []
     seen_notifs = set()
     for mn in pinned_cfg.get("notifications", []):
@@ -700,7 +950,6 @@ def main() -> int:
         "notifications": notifications,
     }
 
-    # Skip writing if circular & notice content is 100% identical (avoids noisy empty git commits)
     def content_fingerprint(doc: dict) -> str:
         core = {
             "notice": doc.get("notice"),

@@ -602,11 +602,15 @@
     <!-- Section 5 -->
     <section id="en-s5" class="section-card">
       <div class="section-head"><span class="sec-num">5</span><h2>Android Permissions</h2></div>
-      <p>AbedonSathi follows the principle of least privilege and requests only two minimal network permissions:</p>
+      <p>AbedonSathi follows the principle of least privilege and uses only minimal permissions:</p>
       <ul>
         <li><code>android.permission.INTERNET</code> — Used strictly when you open live official recruitment portals (<code>*.teletalk.com.bd</code> / <code>*.gov.bd</code>), open external links, or fetch the read-only public circular directory (<code>circulars.json</code>) without sending any personal data.</li>
-        <li><code>android.permission.ACCESS_NETWORK_STATE</code> — Used strictly to detect whether your device is online or offline before loading a live portal.</li>
+        <li><code>android.permission.ACCESS_NETWORK_STATE</code> — Used strictly to detect whether your device is online or offline before loading a live portal or syncing public circulars.</li>
+        <li><code>android.permission.POST_NOTIFICATIONS</code> <em>(Optional, Android 13+)</em> — Used strictly for on-device status bar notifications such as file download confirmations, new public circular alerts, and your local 16222 payment or exam reminders. No Firebase or remote push notification tokens are collected.</li>
       </ul>
+      <p>
+        <strong>Zero Broad Storage / Gallery Permission:</strong> On Android 10 and above, AbedonSathi uses Android's secure System File Picker (<code>ACTION_GET_CONTENT</code>) and Scoped Storage (<code>MediaStore.Downloads</code>). The app never requests broad gallery or all-files storage access (<code>READ_MEDIA_IMAGES</code> / <code>MANAGE_EXTERNAL_STORAGE</code>) and can only read the exact single file you manually select.
+      </p>
       <p>
         <strong>Permissions We Do NOT Request:</strong> AbedonSathi does <em>not</em> request access to your Camera, Microphone, GPS/Location, Contacts, Call Logs, SMS Inbox (<code>READ_SMS</code> / <code>SEND_SMS</code>), Phone State, or All-Files Storage (<code>MANAGE_EXTERNAL_STORAGE</code>).
       </p>
@@ -828,11 +832,15 @@
     <!-- ধারা ৫ -->
     <section id="bn-s5" class="section-card">
       <div class="section-head"><span class="sec-num">৫</span><h2>অ্যাপ পারমিশন (অনুমতিসমূহ)</h2></div>
-      <p>AbedonSathi ন্যূনতম প্রয়োজনীয় মাত্র ২টি নেটওয়ার্ক পারমিশন ব্যবহার করে:</p>
+      <p>AbedonSathi ন্যূনতম প্রয়োজনীয় পারমিশন ব্যবহার করে:</p>
       <ul>
         <li><code>android.permission.INTERNET</code> — শুধুমাত্র লাইভ অফিশিয়াল জব পোর্টাল (<code>*.teletalk.com.bd</code> / <code>*.gov.bd</code>), এক্সটার্নাল লিংক বা পাবলিক সার্কুলার তালিকা (<code>circulars.json</code>) লোড করার জন্য — এতে কোনো ব্যক্তিগত তথ্য পাঠানো হয় না।</li>
-        <li><code>android.permission.ACCESS_NETWORK_STATE</code> — পোর্টাল খোলার আগে ফোনে ইন্টারনেট সংযোগ আছে কিনা তা যাচাই করার জন্য।</li>
+        <li><code>android.permission.ACCESS_NETWORK_STATE</code> — পোর্টাল লোড বা পাবলিক সার্কুলার সিঙ্কের আগে ইন্টারনেট সংযোগ যাচাই করার জন্য।</li>
+        <li><code>android.permission.POST_NOTIFICATIONS</code> <em>(ঐচ্ছিক, Android 13+)</em> — শুধুমাত্র ফোনের নোটিফিকেশন বারে ডাউনলোড কনফার্মেশন, নতুন সরকারি সার্কুলার অ্যালার্ট এবং লোকাল 16222 পেমেন্ট/পরীক্ষার রিমাইন্ডার দেখানোর জন্য। এতে কোনো Firebase বা রিমোট পুশ টোকেন সংগ্রহ করা হয় না।</li>
       </ul>
+      <p>
+        <strong>কোনো গ্যালারি বা সম্পূর্ণ স্টোরেজ পারমিশন নেই:</strong> Android 10+ ফোনে AbedonSathi সম্পূর্ণ নিরাপদ সিস্টেম ফাইল পিকার (<code>ACTION_GET_CONTENT</code>) ও Scoped Storage (<code>MediaStore.Downloads</code>) ব্যবহার করে। তাই অ্যাপটি আপনার পুরো ফোনের ছবি বা মেমোরির অ্যাক্সেস চায় না—শুধুমাত্র আপনি যে নির্দিষ্ট ফাইলটি নিজে সিলেক্ট করবেন সেটিই পড়তে পারে।
+      </p>
       <p>
         <strong>যে পারমিশনগুলো আমরা নিই না:</strong> ক্যামেরা, মাইক্রোফোন, লোকেশন (GPS), কন্টাক্টস, কল লগ, SMS ইনবক্স (<code>READ_SMS</code> / <code>SEND_SMS</code>) বা সম্পূর্ণ স্টোরেজ অ্যাক্সেস (<code>MANAGE_EXTERNAL_STORAGE</code>)।
       </p>
