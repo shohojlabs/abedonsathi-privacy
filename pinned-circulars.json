@@ -1,0 +1,25 @@
+{
+  "_comment": "Pinned official portals always stay at the top of AbedonSathi. Only use official *.teletalk.com.bd or *.gov.bd URLs.",
+  "notice": {
+    "enabled": false,
+    "bnText": "টেলিটক সার্ভার ব্যস্ত থাকলে রাত ১২টার পর আবেদন করার চেষ্টা করুন।",
+    "enText": "If Teletalk server is busy, try applying after 12:00 AM."
+  },
+  "pinnedCirculars": [
+    {
+      "badge": "AJ",
+      "domain": "alljobs.teletalk.com.bd",
+      "url": "https://alljobs.teletalk.com.bd/",
+      "code": "ALLJOBS",
+      "bnTitle": "AllJobs Teletalk (অলজবস পোর্টাল)",
+      "enTitle": "AllJobs Teletalk Official Portal",
+      "bnSub": "সকল সরকারি চাকরির মূল পোর্টাল • alljobs.teletalk.com.bd",
+      "enSub": "Master BD govt job portal • alljobs.teletalk.com.bd",
+      "deadline": "",
+      "posts": 0,
+      "pinned": true,
+      "isLive": false
+    }
+  ],
+  "notifications": []
+}

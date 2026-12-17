@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "source": "alljobs.teletalk.com.bd",
+  "disclaimer": "Unofficial personal job helper feed. All links point directly to official *.teletalk.com.bd / *.gov.bd portals.",
+  "updatedAt": "2026-12-17T12:15:00+06:00",
+  "notice": {
+    "enabled": false,
+    "bnText": "টেলিটক সার্ভার ব্যস্ত থাকলে রাত ১২টার পর আবেদন করার চেষ্টা করুন।",
+    "enText": "If Teletalk server is busy, try applying after 12:00 AM."
+  },
+  "circulars": [
+    {
+      "badge": "AJ",
+      "domain": "alljobs.teletalk.com.bd",
+      "url": "https://alljobs.teletalk.com.bd/",
+      "code": "ALLJOBS",
+      "bnTitle": "AllJobs Teletalk (অলজবস পোর্টাল)",
+      "enTitle": "AllJobs Teletalk Official Portal",
+      "bnSub": "সকল সরকারি চাকরির মূল পোর্টাল • alljobs.teletalk.com.bd",
+      "enSub": "Master BD govt job portal • alljobs.teletalk.com.bd",
+      "deadline": "",
+      "posts": 0,
+      "pinned": true,
+      "isLive": false
+    },
+    {
+      "badge": "BP",
+      "domain": "bpsc.teletalk.com.bd",
+      "url": "https://bpsc.teletalk.com.bd/",
+      "code": "BPSC",
+      "bnTitle": "বাংলাদেশ সরকারি কর্ম কমিশন (BPSC)",
+      "enTitle": "Bangladesh Public Service Commission (BPSC)",
+      "bnSub": "বিসিএস ও নন-ক্যাডার নিয়োগ পোর্টাল • bpsc.teletalk.com.bd",
+      "enSub": "BCS & Non-Cadre recruitment portal • bpsc.teletalk.com.bd",
+      "deadline": "",
+      "posts": 0,
+      "pinned": false,
+      "isLive": false
+    },
+    {
+      "badge": "DP",
+      "domain": "dpe.teletalk.com.bd",
+      "url": "https://dpe.teletalk.com.bd/",
+      "code": "DPE",
+      "bnTitle": "প্রাথমিক শিক্ষা অধিদপ্তর (DPE)",
+      "enTitle": "Directorate of Primary Education (DPE)",
+      "bnSub": "সহকারী শিক্ষক ও দপ্তর নিয়োগ • dpe.teletalk.com.bd",
+      "enSub": "Primary teacher & office recruitment • dpe.teletalk.com.bd",
+      "deadline": "",
+      "posts": 0,
+      "pinned": false,
+      "isLive": false
+    },
+    {
+      "badge": "DF",
+      "domain": "dgfood.teletalk.com.bd",
+      "url": "https://dgfood.teletalk.com.bd/",
+      "code": "DGFOOD",
+      "bnTitle": "খাদ্য অধিদপ্তর (DGFOOD)",
+      "enTitle": "Directorate General of Food (DGFOOD)",
+      "bnSub": "খাদ্য অধিদপ্তর নিয়োগ ও অ্যাডমিট • dgfood.teletalk.com.bd",
+      "enSub": "DGFOOD recruitment & admit portal • dgfood.teletalk.com.bd",
+      "deadline": "",
+      "posts": 0,
+      "pinned": false,
+      "isLive": false
+    },
+    {
+      "badge": "BR",
+      "domain": "br.teletalk.com.bd",
+      "url": "https://br.teletalk.com.bd/",
+      "code": "BR",
+      "bnTitle": "বাংলাদেশ রেলওয়ে (BR)",
+      "enTitle": "Bangladesh Railway (BR)",
+      "bnSub": "রেলওয়ে নিয়োগ ও আবেদন পোর্টাল • br.teletalk.com.bd",
+      "enSub": "Bangladesh Railway job portal • br.teletalk.com.bd",
+      "deadline": "",
+      "posts": 0,
+      "pinned": false,
+      "isLive": false
+    }
+  ],
+  "notifications": []
+}
