@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """
-AbedonSathi — 100% Automated Official Teletalk Circulars Sync & Firebase FCM Push
----------------------------------------------------------------------------------
+AbedonSathi — 100% Automated Official Teletalk Circulars Sync & Firebase FCM Push (v2)
+--------------------------------------------------------------------------------------
 Zero manual editing required!
-1. Scrapes official AllJobs (alljobs.teletalk.com.bd) government circulars and visits
-   each detail page to extract ONLY direct official *.teletalk.com.bd apply links
-   (filters out generic *.gov.bd homepages like cs.jessore.gov.bd / www.gsb.gov.bd).
-2. Auto-scans 45+ major official Bangladesh govt *.teletalk.com.bd portals in parallel
+1. Fetches LIVE government jobs directly from the official AllJobs JSON API
+   (https://alljobs.teletalk.com.bd/api/v1/published-jobs/search?searchKeyword=)
+   — fixes the JS-SPA issue where scraping raw HTML returned 0 cards!
+   Groups individual posts (e.g. 437 live posts) cleanly by organization so each
+   ministry/department appears as 1 clean card with total vacancies & deadline.
+2. Auto-scans 65+ major official Bangladesh govt *.teletalk.com.bd portals in parallel
    to detect BOTH active AND upcoming (e.g. "Starts Dec 21") recruitments early.
-3. Diffs newly discovered direct Teletalk circulars against notified_history.json and
-   sends a single clean, zero-spam Firebase Cloud Messaging (FCM HTTP v1) push alert
-   to topic "abedonsathi_circulars" (100% free tier).
+3. Diffs newly discovered circulars against notified_history.json and sends a single
+   clean, zero-spam Firebase Cloud Messaging (FCM HTTP v1) push alert to topic
+   "abedonsathi_circulars" (100% free tier).
 """
 
 import concurrent.futures
@@ -18,11 +20,10 @@ import datetime
 import json
 import os
 import re
-import ssl
 import sys
 import urllib.parse
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 from bs4 import BeautifulSoup
@@ -45,10 +46,15 @@ HEADERS = {
         "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 "
         "(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
     ),
+    "Accept": "application/json, text/html, */*;q=0.8",
     "Accept-Language": "bn-BD,bn;q=0.9,en-US;q=0.8,en;q=0.7",
+    "Referer": "https://alljobs.teletalk.com.bd/jobs/government",
+    "Origin": "https://alljobs.teletalk.com.bd",
 }
 
-# Curated major official Bangladesh govt Teletalk portals for early live & upcoming discovery
+HTTPS_KNOWN_SUBS = {"bpsc", "dpe", "dgfood", "br", "alljobs"}
+
+# Curated major official Bangladesh govt Teletalk portals (also provides clean Bangla titles)
 MAJOR_TELETALK_PORTALS: List[Tuple[str, str, str]] = [
     ("dpe", "প্রাথমিক শিক্ষা অধিদপ্তর (DPE)", "Directorate of Primary Education (DPE)"),
     ("br", "বাংলাদেশ রেলওয়ে (BR)", "Bangladesh Railway (BR)"),
@@ -58,6 +64,7 @@ MAJOR_TELETALK_PORTALS: List[Tuple[str, str, str]] = [
     ("dgfood", "খাদ্য অধিদপ্তর (DGFOOD)", "Directorate General of Food (DGFOOD)"),
     ("ntrca", "এনটিআরসিএ (NTRCA)", "NTRCA Teacher Recruitment"),
     ("dghs", "স্বাস্থ্য অধিদপ্তর (DGHS)", "Directorate General of Health Services (DGHS)"),
+    ("hed", "স্বাস্থ্য প্রকৌশল অধিদপ্তর (HED)", "Health Engineering Department (HED)"),
     ("breb", "বাংলাদেশ পল্লী বিদ্যুতায়ন বোর্ড (BREB)", "Bangladesh Rural Electrification Board (BREB)"),
     ("dae", "কৃষি সম্প্রসারণ অধিদপ্তর (DAE)", "Department of Agricultural Extension (DAE)"),
     ("nbr", "জাতীয় রাজস্ব বোর্ড (NBR)", "National Board of Revenue (NBR)"),
@@ -95,7 +102,30 @@ MAJOR_TELETALK_PORTALS: List[Tuple[str, str, str]] = [
     ("mofl", "মৎস্য ও প্রাণিসম্পদ মন্ত্রণালয় (MOFL)", "Ministry of Fisheries & Livestock (MOFL)"),
     ("moa", "কৃষি মন্ত্রণালয় (MOA)", "Ministry of Agriculture (MOA)"),
     ("lgd", "স্থানীয় সরকার বিভাগ (LGD)", "Local Government Division (LGD)"),
+    ("minlandir", "ভূমি মন্ত্রণালয় (MINLANDIR)", "Ministry of Land (MINLANDIR)"),
+    ("gsb", "বাংলাদেশ ভূতাত্ত্বিক জরিপ অধিদপ্তর (GSB)", "Geological Survey of Bangladesh (GSB)"),
+    ("tphq", "ট্যুরিস্ট পুলিশ হেডকোয়ার্টার্স (TPHQ)", "Tourist Police Headquarters (TPHQ)"),
+    ("ndr", "জাতীয় নিরাপত্তা গোয়েন্দা (NSI)", "National Security Intelligence (NSI)"),
+    ("sainik", "বাংলাদেশ সেনাবাহিনী (সৈনিক)", "Bangladesh Army (Sainik)"),
+    ("bepza", "বেপজা (BEPZA)", "Bangladesh Export Processing Zones Authority (BEPZA)"),
+    ("sbc", "সাধারণ বীমা কর্পোরেশন (SBC)", "Sadharan Bima Corporation (SBC)"),
+    ("brri", "বাংলাদেশ ধান গবেষণা ইনস্টিটিউট (BRRI)", "Bangladesh Rice Research Institute (BRRI)"),
+    ("bitac", "বিটাক (BITAC)", "Bangladesh Industrial Technical Assistance Center (BITAC)"),
+    ("erlb", "ইস্টার্ন রিফাইনারি লিমিটেড (ERLB)", "Eastern Refinery Limited (ERLB)"),
+    ("tgtdplc", "তিতাস গ্যাস (TGTDPLC)", "Titas Gas Transmission & Distribution (TGTDPLC)"),
+    ("bkkb", "বাংলাদেশ কর্মচারী কল্যাণ বোর্ড (BKKB)", "Bangladesh Karmachari Kallyan Board (BKKB)"),
+    ("baec", "বাংলাদেশ পরমাণু শক্তি কমিশন (BAEC)", "Bangladesh Atomic Energy Commission (BAEC)"),
+    ("bpc", "বাংলাদেশ পেট্রোলিয়াম কর্পোরেশন (BPC)", "Bangladesh Petroleum Corporation (BPC)"),
+    ("petrobangla", "পেট্রোবাংলা (Petrobangla)", "Petrobangla"),
+    ("police", "বাংলাদেশ পুলিশ (Police)", "Bangladesh Police"),
+    ("ansarvdp", "বাংলাদেশ আনসার ও ভিডিপি", "Bangladesh Ansar & VDP"),
+    ("bgb", "বর্ডার গার্ড বাংলাদেশ (BGB)", "Border Guard Bangladesh (BGB)"),
+    ("jail", "কারা অধিদপ্তর (Prison)", "Department of Prisons"),
 ]
+
+MAJOR_NAME_MAP: Dict[str, Tuple[str, str]] = {
+    sub: (bn, en) for sub, bn, en in MAJOR_TELETALK_PORTALS
+}
 
 BN_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
 TO_BN_DIGITS = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
@@ -124,7 +154,7 @@ MONTH_MAP = {
 }
 
 TELETALK_URL_RE = re.compile(
-    r"https?://([a-z0-9-]+)\.teletalk\.com\.bd(?:/[^\s\"'<>)]*)?",
+    r"(https?)://([a-z0-9-]+)\.teletalk\.com\.bd(?:/[^\s\"'<>),]*)?",
     re.IGNORECASE,
 )
 SKIP_SUBDOMAINS = {"alljobs", "www", "mail", "webmail", "vas", "sms", "billing", "my", "career"}
@@ -147,18 +177,16 @@ def fmt_en_date(iso_str: str) -> str:
         return iso_str
 
 
-def parse_any_date(text: str) -> Optional[datetime.date]:
+def parse_any_date(text: Any) -> Optional[datetime.date]:
     if not text:
         return None
-    s = text.translate(BN_DIGITS).strip()
-    # YYYY-MM-DD
+    s = str(text).translate(BN_DIGITS).strip()
     m = re.search(r"\b(202[4-9]|203\d)[-/.](\d{1,2})[-/.](\d{1,2})\b", s)
     if m:
         try:
             return datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
         except ValueError:
             pass
-    # DD-MM-YYYY or DD/MM/YYYY
     m = re.search(r"\b(\d{1,2})[-/.](\d{1,2})[-/.](202[4-9]|203\d)\b", s)
     if m:
         d, mo, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
@@ -166,7 +194,6 @@ def parse_any_date(text: str) -> Optional[datetime.date]:
             return datetime.date(y, mo, d)
         except ValueError:
             pass
-    # DD Month YYYY (e.g. 21 December 2026, 21 Dec 2026)
     m = re.search(
         r"\b(\d{1,2})(?:st|nd|rd|th)?[\s,.-]+([A-Za-z\u0980-\u09FF]+)[\s,.-]+(202[4-9]|203\d)\b",
         s,
@@ -178,7 +205,6 @@ def parse_any_date(text: str) -> Optional[datetime.date]:
                 return datetime.date(int(m.group(3)), mo, int(m.group(1)))
             except ValueError:
                 pass
-    # Month DD, YYYY (e.g. December 21, 2026)
     m = re.search(
         r"\b([A-Za-z\u0980-\u09FF]+)[\s.-]+(\d{1,2})(?:st|nd|rd|th)?[\s,.-]+(202[4-9]|203\d)\b",
         s,
@@ -212,27 +238,43 @@ def extract_all_dates(text: str) -> List[datetime.date]:
     return found
 
 
+def preferred_portal_url(sub: str, raw_url: str = "") -> str:
+    sub = sub.lower().strip()
+    scheme = "https" if sub in HTTPS_KNOWN_SUBS else "http"
+    if raw_url:
+        try:
+            u = urllib.parse.urlparse(raw_url.strip())
+            if u.hostname and u.hostname.lower() == f"{sub}.teletalk.com.bd":
+                path = u.path or "/"
+                if not re.search(r"\.(pdf|jpg|jpeg|png|webp|doc|docx)$", path, re.IGNORECASE):
+                    use_scheme = "https" if sub in HTTPS_KNOWN_SUBS else (u.scheme or scheme)
+                    clean_path = path if path.startswith("/") else "/" + path
+                    return f"{use_scheme}://{sub}.teletalk.com.bd{clean_path}"
+        except Exception:
+            pass
+    return f"{scheme}://{sub}.teletalk.com.bd/"
+
+
 def extract_direct_teletalk_url(text: str) -> Optional[Tuple[str, str]]:
-    """Return (normalized_https_url, subdomain_code) ONLY if a valid direct *.teletalk.com.bd portal is found."""
     if not text:
         return None
     for m in TELETALK_URL_RE.finditer(text):
-        sub = m.group(1).lower()
-        if sub in SKIP_SUBDOMAINS or len(sub) < 2 or len(sub) > 22:
+        sub = m.group(2).lower()
+        if sub in SKIP_SUBDOMAINS or len(sub) < 2 or len(sub) > 28:
             continue
-        return (f"https://{sub}.teletalk.com.bd/", sub)
-    # Also check bare domain mentions without http(s)://
+        raw = m.group(0).rstrip(".,;:")
+        return (preferred_portal_url(sub, raw), sub)
     bare_re = re.compile(r"\b([a-z0-9-]+)\.teletalk\.com\.bd\b", re.IGNORECASE)
     for m in bare_re.finditer(text):
         sub = m.group(1).lower()
-        if sub in SKIP_SUBDOMAINS or len(sub) < 2 or len(sub) > 22:
+        if sub in SKIP_SUBDOMAINS or len(sub) < 2 or len(sub) > 28:
             continue
-        return (f"https://{sub}.teletalk.com.bd/", sub)
+        return (preferred_portal_url(sub), sub)
     return None
 
 
-def clean_text(s: str) -> str:
-    return re.sub(r"\s+", " ", (s or "")).strip()
+def clean_text(s: Any) -> str:
+    return re.sub(r"\s+", " ", str(s or "")).strip()
 
 
 def make_badge(code: str, title: str) -> str:
@@ -255,10 +297,20 @@ def build_circular_obj(
     start_date: Optional[datetime.date],
     deadline: Optional[datetime.date],
     posts: int = 0,
-    post_hint: str = "",
+    job_count: int = 0,
+    domain_override: str = "",
 ) -> Dict:
-    code = sub.upper()[:14]
-    domain = f"{sub}.teletalk.com.bd"
+    sub_clean = re.sub(r"[^a-z0-9-]", "", (sub or "").lower()) or "job"
+    code = sub_clean.upper()[:14]
+    domain = domain_override or f"{sub_clean}.teletalk.com.bd"
+
+    if sub_clean in MAJOR_NAME_MAP:
+        cur_bn, cur_en = MAJOR_NAME_MAP[sub_clean]
+        if not any("\u0980" <= ch <= "\u09FF" for ch in (bn_title or "")):
+            bn_title = cur_bn
+        if not en_title:
+            en_title = cur_en
+
     start_iso = start_date.isoformat() if start_date else ""
     dl_iso = deadline.isoformat() if deadline else ""
 
@@ -267,12 +319,12 @@ def build_circular_obj(
 
     bn_parts = []
     en_parts = []
-    if post_hint:
-        bn_parts.append(post_hint)
-        en_parts.append(post_hint)
+    if job_count > 1:
+        bn_parts.append(f"{str(job_count).translate(TO_BN_DIGITS)}টি ক্যাটাগরি")
+        en_parts.append(f"{job_count} job posts")
     if posts > 0:
-        bn_parts.append(f"{str(posts).translate(TO_BN_DIGITS)}টি পদ")
-        en_parts.append(f"{posts} posts")
+        bn_parts.append(f"{str(posts).translate(TO_BN_DIGITS)}টি শূন্যপদ")
+        en_parts.append(f"{posts} vacancies")
     if is_upcoming and start_iso:
         bn_parts.append(f"শুরু {fmt_bn_date(start_iso)}")
         en_parts.append(f"Starts {fmt_en_date(start_iso)}")
@@ -301,140 +353,205 @@ def build_circular_obj(
     }
 
 
-# ==================== SOURCE 1: ALLJOBS OFFICIAL GOVERNMENT FEED ====================
-def fetch_alljobs_detail(job_url: str, fallback_title: str) -> Optional[Dict]:
-    try:
-        r = requests.get(job_url, headers=HEADERS, timeout=10, verify=False)
-        if r.status_code != 200 or not r.text:
-            return None
-        html = r.text
-        soup = BeautifulSoup(html, "html.parser")
-        full_text = soup.get_text(" ", strip=True)
+def deep_get_first(obj: Any, keys: List[str]) -> Any:
+    if not isinstance(obj, dict):
+        return None
+    low_map = {str(k).lower(): v for k, v in obj.items()}
+    for k in keys:
+        val = low_map.get(k.lower())
+        if val not in (None, "", [], {}):
+            return val
+    for container_key in ("organization", "company", "org", "employer", "job", "details"):
+        nested = low_map.get(container_key)
+        if isinstance(nested, dict):
+            n_map = {str(k).lower(): v for k, v in nested.items()}
+            for k in keys:
+                val = n_map.get(k.lower())
+                if val not in (None, "", [], {}):
+                    return val
+    return None
 
-        # Strictly require a direct *.teletalk.com.bd application link!
-        href_blob = " ".join(a.get("href", "") for a in soup.find_all("a", href=True))
-        tt = extract_direct_teletalk_url(href_blob) or extract_direct_teletalk_url(full_text)
-        if not tt:
-            return None
-        tt_url, sub = tt
 
-        # Extract start date & deadline from labeled contexts first
-        start_dt: Optional[datetime.date] = None
-        end_dt: Optional[datetime.date] = None
+def parse_int_safe(val: Any) -> int:
+    if val is None or isinstance(val, bool):
+        return 0
+    if isinstance(val, (int, float)):
+        return max(0, int(val))
+    m = re.search(r"(\d+)", str(val).translate(BN_DIGITS))
+    return int(m.group(1)) if m else 0
 
-        start_m = re.search(
-            r"(?:application\s*start|start\s*date|online\s*application\s*starts?|আবেদন\s*শুরু)[^0-9A-Za-z\u0980-\u09FF]{0,20}([^\n|]{6,40})",
-            full_text,
-            re.IGNORECASE,
-        )
-        if start_m:
-            start_dt = parse_any_date(start_m.group(1))
 
-        end_m = re.search(
-            r"(?:application\s*deadline|last\s*date|end\s*date|deadline|আবেদনের\s*শেষ)[^0-9A-Za-z\u0980-\u09FF]{0,20}([^\n|]{6,40})",
-            full_text,
-            re.IGNORECASE,
-        )
-        if end_m:
-            end_dt = parse_any_date(end_m.group(1))
+def find_jobs_list_in_payload(payload: Any) -> List[Dict]:
+    if isinstance(payload, list):
+        return [x for x in payload if isinstance(x, dict)]
+    if not isinstance(payload, dict):
+        return []
+    for key in ("govtJobs", "govt_jobs", "governmentJobs", "jobs", "items", "results", "data"):
+        val = payload.get(key)
+        if isinstance(val, list) and val and isinstance(val[0], dict):
+            return val
+        if isinstance(val, dict):
+            inner = find_jobs_list_in_payload(val)
+            if inner:
+                return inner
+    best: List[Dict] = []
+    for v in payload.values():
+        if isinstance(v, list) and len(v) > len(best) and v and isinstance(v[0], dict):
+            best = v
+    return best
 
-        if not end_dt:
-            all_dts = sorted(extract_all_dates(full_text))
-            future_dts = [d for d in all_dts if d >= TODAY_BD and d <= TODAY_BD + datetime.timedelta(days=180)]
-            if len(future_dts) >= 2:
-                start_dt = start_dt or future_dts[0]
-                end_dt = future_dts[-1]
-            elif len(future_dts) == 1:
-                end_dt = future_dts[0]
 
+def parse_alljobs_api_jobs(raw_jobs: List[Dict]) -> List[Dict]:
+    grouped: Dict[str, Dict[str, Any]] = {}
+
+    for job in raw_jobs:
+        if not isinstance(job, dict):
+            continue
+
+        status = clean_text(deep_get_first(job, ["status", "jobStatus", "state"])).lower()
+        if status in ("expired", "closed", "inactive", "archived", "draft"):
+            continue
+
+        dl_raw = deep_get_first(job, [
+            "deadline", "applicationDeadline", "application_deadline",
+            "endDate", "end_date", "lastDate", "last_date",
+            "expireDate", "expire_date", "closingDate", "closing_date",
+        ])
+        start_raw = deep_get_first(job, [
+            "startDate", "start_date", "applicationStartDate", "application_start_date",
+            "publishDate", "publish_date", "publishedDate", "published_at", "createdAt",
+        ])
+        end_dt = parse_any_date(dl_raw)
+        start_dt = parse_any_date(start_raw)
         if end_dt and end_dt < TODAY_BD:
-            return None
+            continue
         if start_dt and end_dt and start_dt > end_dt:
             start_dt = None
 
-        # Extract organization / post title cleanly
-        title = fallback_title
-        for tag in ("h1", "h2", "h3", "h4"):
-            h = soup.find(tag)
-            if h:
-                cand = clean_text(h.get_text(" ", strip=True))
-                if 4 <= len(cand) <= 110 and "alljobs" not in cand.lower():
-                    title = cand
-                    break
+        org_name_raw = deep_get_first(job, [
+            "organizationName", "organization_name", "companyName", "company_name",
+            "orgName", "org_name", "employerName", "ministryName", "departmentName",
+            "organization", "company",
+        ])
+        if isinstance(org_name_raw, dict):
+            org_name_raw = deep_get_first(org_name_raw, ["name", "title", "enName", "bnName", "fullName"])
+        post_title = clean_text(deep_get_first(job, ["title", "jobTitle", "job_title", "postName", "post_name", "designation", "name"]))
+        org_name = clean_text(org_name_raw) or post_title
 
-        posts = 0
-        pm = re.search(r"(?:vacanc(?:y|ies)|total\s*posts?|পদ\s*সংখ্যা)[^0-9\u09E6-\u09EF]{0,15}([0-9\u09E6-\u09EF]{1,5})", full_text, re.IGNORECASE)
-        if pm:
-            try:
-                posts = int(pm.group(1).translate(BN_DIGITS))
-            except ValueError:
-                posts = 0
+        short_code_raw = clean_text(deep_get_first(job, [
+            "shortName", "short_name", "shortCode", "short_code",
+            "organizationShortName", "companyShortName", "orgCode", "code",
+        ]))
+        if not short_code_raw and org_name:
+            paren = re.search(r"\(([A-Za-z0-9_-]{2,18})\)", org_name)
+            if paren:
+                short_code_raw = paren.group(1)
 
-        return build_circular_obj(
-            sub=sub,
-            url=tt_url,
-            bn_title=title,
-            en_title=title,
-            start_date=start_dt,
-            deadline=end_dt,
-            posts=posts,
+        vacancies = parse_int_safe(deep_get_first(job, [
+            "vacancy", "vacancies", "noOfVacancy", "no_of_vacancy",
+            "numberOfVacancy", "totalVacancy", "posts", "openings",
+        ]))
+
+        apply_fields = " ".join(
+            str(deep_get_first(job, [k]) or "")
+            for k in (
+                "applyLink", "apply_link", "applyUrl", "apply_url",
+                "applicationLink", "application_link", "applicationUrl",
+                "url", "link", "website", "portalUrl", "externalLink",
+            )
         )
-    except Exception:
-        return None
+        tt = extract_direct_teletalk_url(apply_fields) or extract_direct_teletalk_url(json.dumps(job, ensure_ascii=False))
 
-
-def scrape_alljobs_direct_teletalk() -> List[Dict]:
-    results: List[Dict] = []
-    candidate_links: List[Tuple[str, str]] = []
-    seen_hrefs = set()
-
-    listing_urls = [
-        "https://alljobs.teletalk.com.bd/jobs/government",
-        "https://alljobs.teletalk.com.bd/jobs/government?page=2",
-    ]
-    for list_url in listing_urls:
-        try:
-            r = requests.get(list_url, headers=HEADERS, timeout=12, verify=False)
-            if r.status_code != 200:
+        if tt:
+            url, sub = tt
+            group_key = f"{sub}.teletalk.com.bd"
+            domain_override = group_key
+        else:
+            org_id = deep_get_first(job, ["organizationId", "organization_id", "companyId", "company_id", "orgId"])
+            job_id = deep_get_first(job, ["id", "jobId", "job_id", "_id", "slug"])
+            if not (org_id or job_id):
                 continue
-            soup = BeautifulSoup(r.text, "html.parser")
-            for a in soup.find_all("a", href=True):
-                href = a["href"].strip()
-                abs_url = urllib.parse.urljoin(list_url, href)
-                # Match AllJobs government job detail URLs
-                if re.search(r"alljobs\.teletalk\.com\.bd/jobs/government/[^/?#]+", abs_url, re.IGNORECASE):
-                    if abs_url not in seen_hrefs:
-                        seen_hrefs.add(abs_url)
-                        txt = clean_text(a.get_text(" ", strip=True))
-                        candidate_links.append((abs_url, txt))
-                else:
-                    # Sometimes direct *.teletalk.com.bd links are directly in the listing card!
-                    tt = extract_direct_teletalk_url(abs_url)
-                    if tt:
-                        tt_url, sub = tt
-                        if tt_url not in seen_hrefs:
-                            seen_hrefs.add(tt_url)
-                            txt = clean_text(a.get_text(" ", strip=True)) or f"{sub.upper()} Recruitment"
-                            results.append(build_circular_obj(sub, tt_url, txt, txt, None, None))
+            sub = re.sub(r"[^a-z0-9]", "", short_code_raw.lower()) or f"gov{org_id or job_id}"
+            if org_id:
+                url = f"https://alljobs.teletalk.com.bd/jobs/government/{org_id}" + (f"?jobId={job_id}" if job_id else "")
+                group_key = f"alljobs_org_{org_id}"
+            else:
+                url = f"https://alljobs.teletalk.com.bd/jobs/government/{job_id}"
+                group_key = f"alljobs_job_{job_id}"
+            domain_override = "alljobs.teletalk.com.bd"
+
+        if group_key not in grouped:
+            grouped[group_key] = {
+                "sub": sub,
+                "url": url,
+                "domain_override": domain_override,
+                "bn_title": org_name,
+                "en_title": org_name,
+                "start_dt": start_dt,
+                "end_dt": end_dt,
+                "posts": vacancies,
+                "job_count": 1,
+            }
+        else:
+            g = grouped[group_key]
+            g["posts"] += vacancies
+            g["job_count"] += 1
+            if end_dt and (not g["end_dt"] or end_dt > g["end_dt"]):
+                g["end_dt"] = end_dt
+            if start_dt and (not g["start_dt"] or start_dt < g["start_dt"]):
+                g["start_dt"] = start_dt
+            if len(org_name) > len(g["en_title"]) and len(org_name) <= 100:
+                g["en_title"] = org_name
+                g["bn_title"] = org_name
+
+    built: List[Dict] = []
+    for g in grouped.values():
+        built.append(
+            build_circular_obj(
+                sub=g["sub"],
+                url=g["url"],
+                bn_title=g["bn_title"],
+                en_title=g["en_title"],
+                start_date=g["start_dt"],
+                deadline=g["end_dt"],
+                posts=g["posts"],
+                job_count=g["job_count"],
+                domain_override=g["domain_override"],
+            )
+        )
+    return built
+
+
+def fetch_alljobs_api() -> List[Dict]:
+    api_endpoints = [
+        "https://alljobs.teletalk.com.bd/api/v1/published-jobs/search?searchKeyword=",
+        "https://alljobs.teletalk.com.bd/api/v1/published-jobs/",
+        "https://alljobs.teletalk.com.bd/api/v1/published-jobs/government",
+    ]
+    for endpoint in api_endpoints:
+        try:
+            r = requests.get(endpoint, headers=HEADERS, timeout=20, verify=False)
+            if r.status_code != 200 or not r.text.strip():
+                print(f"[AllJobs API] {endpoint} -> HTTP {r.status_code}")
+                continue
+            data = r.json()
+            raw_jobs = find_jobs_list_in_payload(data)
+            print(f"[AllJobs API] {endpoint} -> found {len(raw_jobs)} raw live job posts.")
+            if raw_jobs:
+                sample_keys = sorted(list(raw_jobs[0].keys()))[:20]
+                print(f"[AllJobs API] Sample keys: {sample_keys}")
+                parsed = parse_alljobs_api_jobs(raw_jobs)
+                print(f"[AllJobs API] Grouped into {len(parsed)} unique organization circulars.")
+                if parsed:
+                    return parsed
         except Exception as e:
-            print(f"[AllJobs] listing fetch warning ({list_url}): {e}")
-
-    print(f"[AllJobs] Found {len(candidate_links)} detail pages to inspect for direct Teletalk links...")
-    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
-        futs = [ex.submit(fetch_alljobs_detail, u, t) for u, t in candidate_links[:45]]
-        for fut in concurrent.futures.as_completed(futs):
-            item = fut.result()
-            if item:
-                results.append(item)
-
-    print(f"[AllJobs] Extracted {len(results)} direct *.teletalk.com.bd circulars.")
-    return results
+            print(f"[AllJobs API] Warning ({endpoint}): {e}")
+    return []
 
 
-# ==================== SOURCE 2: MAJOR OFFICIAL TELETALK SUBDOMAIN AUTO-SCANNER ====================
 def probe_major_teletalk_portal(entry: Tuple[str, str, str]) -> Optional[Dict]:
     sub, bn_name, en_name = entry
-    base_url = f"https://{sub}.teletalk.com.bd/"
+    base_url = preferred_portal_url(sub)
     for path in ("home.php", ""):
         url = base_url + path
         try:
@@ -445,11 +562,9 @@ def probe_major_teletalk_portal(entry: Tuple[str, str, str]) -> Optional[Dict]:
             text = soup.get_text(" ", strip=True)
             low = text.lower()
 
-            # Must look like a Teletalk recruitment portal page
             if not any(k in low for k in ("application", "apply", "admit", "circular", "teletalk", "recruitment", "নিয়োগ", "আবেদন")):
                 continue
 
-            # Reject explicitly closed/expired portals unless an upcoming future date exists
             dates = sorted(extract_all_dates(text))
             valid_future = [
                 d for d in dates
@@ -458,7 +573,6 @@ def probe_major_teletalk_portal(entry: Tuple[str, str, str]) -> Optional[Dict]:
             if not valid_future:
                 continue
 
-            # Try labeled start & end dates first
             start_dt: Optional[datetime.date] = None
             end_dt: Optional[datetime.date] = None
 
@@ -490,7 +604,6 @@ def probe_major_teletalk_portal(entry: Tuple[str, str, str]) -> Optional[Dict]:
             if start_dt and start_dt > end_dt:
                 start_dt = None
 
-            # Confirm application context exists (avoid matching unrelated footer copyright dates)
             has_apply_cue = bool(
                 re.search(r"apply\.php|online\s*application|application\s*form|application\s*start|last\s*date|circular", r.text, re.IGNORECASE)
             )
@@ -513,7 +626,7 @@ def probe_major_teletalk_portal(entry: Tuple[str, str, str]) -> Optional[Dict]:
 
 def scan_major_teletalk_portals() -> List[Dict]:
     found: List[Dict] = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex:
         futs = [ex.submit(probe_major_teletalk_portal, e) for e in MAJOR_TELETALK_PORTALS]
         for fut in concurrent.futures.as_completed(futs):
             item = fut.result()
@@ -523,7 +636,6 @@ def scan_major_teletalk_portals() -> List[Dict]:
     return found
 
 
-# ==================== FREE FIREBASE FCM HTTP v1 INSTANT PUSH ====================
 def send_fcm_push_for_new_circulars(new_items: List[Dict]) -> bool:
     if not new_items:
         return False
@@ -561,14 +673,14 @@ def send_fcm_push_for_new_circulars(new_items: List[Dict]) -> bool:
             else:
                 title = f"নতুন নিয়োগ: {c['bnTitle'][:55]}"
                 dl_txt = f" • শেষ {fmt_bn_date(c['deadline'])}" if c.get("deadline") else ""
-                body = f"সরাসরি টেলিটক আবেদন চলছে{dl_txt}"
+                body = f"সরকারি নিয়োগ আবেদন চলছে{dl_txt}"
             first_url = c["url"]
         else:
             first = new_items[0]
             cnt_bn = str(len(new_items)).translate(TO_BN_DIGITS)
             rem_bn = str(len(new_items) - 1).translate(TO_BN_DIGITS)
-            title = f"{cnt_bn}টি নতুন টেলিটক নিয়োগ বিজ্ঞপ্তি"
-            body = f"{first['bnTitle'][:45]} সহ আরও {rem_bn}টি সরকারি নিয়োগ — এখনই দেখুন"
+            title = f"{cnt_bn}টি নতুন সরকারি নিয়োগ বিজ্ঞপ্তি"
+            body = f"{first['bnTitle'][:45]} সহ আরও {rem_bn}টি নিয়োগ — এখনই দেখুন"
             first_url = first["url"]
 
         payload = {
@@ -627,34 +739,33 @@ def load_json_safe(path: Path, default):
 
 
 def main() -> int:
-    print(f"=== AbedonSathi Auto-Sync ({NOW_BD.isoformat()}) ===")
+    print(f"=== AbedonSathi Auto-Sync v2 ({NOW_BD.isoformat()}) ===")
 
     prev_feed = load_json_safe(CIRCULARS_PATH, {})
     prev_history = load_json_safe(HISTORY_PATH, {"notifiedKeys": []})
     notified_set = set(prev_history.get("notifiedKeys", []))
 
-    # Seed baseline from previous circulars.json if history file doesn't exist yet
     if not notified_set and isinstance(prev_feed.get("circulars"), list):
         for c in prev_feed["circulars"]:
             dom = str(c.get("domain", "")).lower()
+            code = str(c.get("code", "")).lower()
             dl = str(c.get("deadline", ""))
-            if dom.endswith(".teletalk.com.bd") and dom != "alljobs.teletalk.com.bd":
-                notified_set.add(f"{dom}|{dl}")
+            if dom:
+                notified_set.add(f"{dom}|{code}|{dl}")
 
-    alljobs_items = scrape_alljobs_direct_teletalk()
+    api_items = fetch_alljobs_api()
     direct_items = scan_major_teletalk_portals()
 
-    # Merge & deduplicate strictly by official *.teletalk.com.bd domain
     merged: Dict[str, Dict] = {}
-    for item in alljobs_items + direct_items:
+    for item in api_items + direct_items:
         dom = item["domain"].lower()
-        if not dom.endswith(".teletalk.com.bd") or dom in ("alljobs.teletalk.com.bd", "www.teletalk.com.bd"):
-            continue
-        if dom not in merged:
-            merged[dom] = item
+        is_direct = dom.endswith(".teletalk.com.bd") and dom not in ("alljobs.teletalk.com.bd", "www.teletalk.com.bd")
+        dedup_key = dom if is_direct else item["url"].lower()
+
+        if dedup_key not in merged:
+            merged[dedup_key] = item
         else:
-            # Prefer entry with richer Bangla title / deadline / startDate
-            cur = merged[dom]
+            cur = merged[dedup_key]
             if not cur.get("startDate") and item.get("startDate"):
                 cur["startDate"] = item["startDate"]
                 cur["isUpcoming"] = item["isUpcoming"]
@@ -663,43 +774,38 @@ def main() -> int:
                 cur["deadline"] = item["deadline"]
             if item.get("posts", 0) > cur.get("posts", 0):
                 cur["posts"] = item["posts"]
-            # Prefer clean curated Bangla title from direct scanner if AllJobs title was English-only
             if any("\u0980" <= ch <= "\u09FF" for ch in item["bnTitle"]) and not any("\u0980" <= ch <= "\u09FF" for ch in cur["bnTitle"]):
                 cur["bnTitle"] = item["bnTitle"]
 
-    # Sort: Live circulars with soonest deadline first, then Upcoming circulars by startDate
     def sort_key(c: Dict):
+        dom = c.get("domain", "").lower()
+        is_direct = dom.endswith(".teletalk.com.bd") and dom not in ("alljobs.teletalk.com.bd", "www.teletalk.com.bd")
+        direct_rank = 0 if is_direct else 1
         upcoming_rank = 1 if c.get("isUpcoming") else 0
         dl = c.get("deadline") or "9999-12-31"
         st = c.get("startDate") or "9999-12-31"
-        return (upcoming_rank, st if upcoming_rank else dl, c.get("code", ""))
+        return (direct_rank, upcoming_rank, st if upcoming_rank else dl, c.get("code", ""))
 
-    final_list = sorted(merged.values(), key=sort_key)[:45]
+    final_list = sorted(merged.values(), key=sort_key)[:50]
 
-    # Safety guard: if network hiccupped and returned 0 items, keep previous unexpired direct Teletalk circulars
     if not final_list and isinstance(prev_feed.get("circulars"), list):
-        kept = []
-        for c in prev_feed["circulars"]:
-            dom = str(c.get("domain", "")).lower()
-            dl = str(c.get("deadline", ""))
-            if dom.endswith(".teletalk.com.bd") and dom != "alljobs.teletalk.com.bd":
-                if not dl or dl >= TODAY_ISO:
-                    kept.append(c)
+        kept = [
+            c for c in prev_feed["circulars"]
+            if not c.get("deadline") or str(c.get("deadline")) >= TODAY_ISO
+        ]
         if kept:
-            print(f"[Fallback] Keeping {len(kept)} unexpired direct Teletalk circulars from previous feed.")
-            final_list = kept
+            print(f"[Fallback] Keeping {len(kept)} unexpired circulars from previous feed.")
+            final_list = kept[:50]
 
-    # Detect genuinely NEW circulars for instant FCM push
     new_for_push: List[Dict] = []
     for c in final_list:
-        key = f"{c['domain'].lower()}|{c.get('deadline', '')}"
+        key = f"{c['domain'].lower()}|{c.get('code', '').lower()}|{c.get('deadline', '')}"
         if key not in notified_set:
             new_for_push.append(c)
             notified_set.add(key)
 
-    # Build in-app notification feed (top 12 latest/upcoming direct Teletalk circulars)
     in_app_notifs: List[Dict] = []
-    for idx, c in enumerate(final_list[:12]):
+    for c in final_list[:15]:
         is_up = bool(c.get("isUpcoming") and c.get("startDate"))
         if is_up:
             bn_t = f"আগাম নিয়োগ: {c['bnTitle']}"
@@ -738,14 +844,13 @@ def main() -> int:
         encoding="utf-8",
     )
 
-    # Keep history compact (max 250 entries)
-    trimmed_history = sorted(list(notified_set))[-250:]
+    trimmed_history = sorted(list(notified_set))[-300:]
     HISTORY_PATH.write_text(
         json.dumps({"updatedAt": NOW_BD.isoformat(), "notifiedKeys": trimmed_history}, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
 
-    print(f"[Done] Saved {len(final_list)} direct *.teletalk.com.bd circulars ({len(new_for_push)} new).")
+    print(f"[Done] Saved {len(final_list)} live circulars ({len(new_for_push)} new).")
     if new_for_push:
         send_fcm_push_for_new_circulars(new_for_push)
 
