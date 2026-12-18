@@ -1,9 +1,20 @@
 {
-  "updatedAt": "2026-12-18T15:39:27.192628+06:00",
+  "updatedAt": "2026-12-18T18:17:13.084984+06:00",
   "notifiedKeys": [
     "acc.teletalk.com.bd|",
+    "acc.teletalk.com.bd|acc|",
     "bbs.teletalk.com.bd|2026-12-31",
+    "bbs.teletalk.com.bd|bbs|2026-12-31",
+    "brri.teletalk.com.bd|brri|2027-01-11",
+    "csjashore.teletalk.com.bd|csjashore|",
     "dphe.teletalk.com.bd|2027-01-12",
-    "mora.teletalk.com.bd|2027-01-10"
+    "dphe.teletalk.com.bd|dphe|2027-01-12",
+    "erlb.teletalk.com.bd|erlb|2027-01-14",
+    "gsb.teletalk.com.bd|gsb|",
+    "lged.teletalk.com.bd|lged|2027-01-14",
+    "minlandir.teletalk.com.bd|minlandir|2027-01-12",
+    "mora.teletalk.com.bd|2027-01-10",
+    "mora.teletalk.com.bd|mora|2027-01-10",
+    "ndr.teletalk.com.bd|ndr|2026-12-23"
   ]
 }
