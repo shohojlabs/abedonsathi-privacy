@@ -12,6 +12,7 @@ permissions:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -21,8 +22,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install lightweight dependencies
-        run: pip install --no-cache-dir requests beautifulsoup4 google-auth
+      - name: Install dependencies (Playwright + requests + FCM auth)
+        run: |
+          pip install --no-cache-dir requests beautifulsoup4 google-auth playwright
+          python -m playwright install chromium
 
       - name: Sync direct Teletalk circulars & trigger FCM push
         env:
