@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-AbedonSathi Live Direct Teletalk Circulars Auto-Sync & FCM Push (v7 — Detail-Page Resolver + Smart Cache)
+AbedonSathi Live Direct Teletalk Circulars Auto-Sync & FCM Push (v8 — Multi-Circular Subfolder + Acronym + Detail Resolver)
 ====================================================================
 Runs automatically in `abedonsathi-privacy` via `.github/workflows/sync-circulars.yml`
 (`python sync_circulars.py`).
@@ -163,6 +163,16 @@ KNOWN_ORGS: Dict[str, Tuple[str, str]] = {
     "badc": ("বাংলাদেশ কৃষি উন্নয়ন কর্পোরেশন (BADC)", "Bangladesh Agricultural Development Corp (BADC)"),
     "erlb": ("ইস্টার্ন রিফাইনারি লিমিটেড (ERLB)", "Eastern Refinery Limited (ERLB)"),
     "gsb": ("বাংলাদেশ ভূতাত্ত্বিক জরিপ অধিদপ্তর (GSB)", "Geological Survey of Bangladesh (GSB)"),
+    "bepza": ("বাংলাদেশ রপ্তানি প্রক্রিয়াকরণ এলাকা কর্তৃপক্ষ (BEPZA)", "Bangladesh Export Processing Zones Authority (BEPZA)"),
+    "biam": ("বিয়াম ফাউন্ডেশন (BIAM)", "Bangladesh Institute of Administration & Management (BIAM)"),
+    "bpc": ("বাংলাদেশ পেট্রোলিয়াম কর্পোরেশন (BPC)", "Bangladesh Petroleum Corporation (BPC)"),
+    "tax9": ("কর অঞ্চল-৯, ঢাকা (TAX9)", "Taxes Zone-9, Dhaka (TAX9)"),
+    "tax10": ("কর অঞ্চল-১০, ঢাকা (TAX10)", "Taxes Zone-10, Dhaka (TAX10)"),
+    "tax24": ("কর অঞ্চল-২৪, ঢাকা (TAX24)", "Taxes Zone-24, Dhaka (TAX24)"),
+    "cssylhet": ("সিভিল সার্জনের কার্যালয়, সিলেট", "Civil Surgeon Office, Sylhet (CSSYLHET)"),
+    "csjashore": ("সিভিল সার্জনের কার্যালয়, যশোর", "Civil Surgeon Office, Jashore (CSJASHORE)"),
+    "dcrangamati": ("জেলা প্রশাসকের কার্যালয়, রাঙ্গামাটি", "DC Office, Rangamati (DCRANGAMATI)"),
+    "divcombsl": ("বিভাগীয় কমিশনারের কার্যালয়, বরিশাল", "Divisional Commissioner Office, Barishal"),
 }
 
 WATCHLIST_SUBDOMAINS = sorted(KNOWN_ORGS.keys())
@@ -286,8 +296,12 @@ def is_blocked_non_circular_url(raw_url: str) -> bool:
         if host in ("teletalk.com.bd", "www.teletalk.com.bd"):
             return True
         if host == "alljobs.teletalk.com.bd":
-            # Only allow specific job detail pages; root/list pages are handled by ALLJOBS_PINNED_RECORD
-            return not bool(re.search(r"/jobs/government/\d+", path))
+            # Only allow specific job detail pages; root/list/private/auth pages are blocked
+            if re.match(r"^/?(?:jobs/(?:government|private)/?)?$", path):
+                return True
+            if any(bad in path for bad in ("/private", "/blog", "/article", "/course", "/prep", "/study", "/login", "/register", "/about", "/contact", "/faq")):
+                return True
+            return not bool(re.search(r"/(?:jobs/government|government-jobs|job|circular)/[a-z0-9_-]{2,}", path))
         if host.endswith(".teletalk.com.bd"):
             sub = host[: -len(".teletalk.com.bd")]
             if "." in sub or not sub or sub in IGNORED_SUBDOMAINS:
@@ -474,11 +488,23 @@ def guess_candidate_subdomains(title_en: str = "", title_bn: str = "", code: str
             add(f"dj{d}")
             add(f"judge{d}")
 
-    return out[:6]
+    # Full English acronym INCLUDING 'Bangladesh' (e.g. BEPZA, BIAM, BPC, BIWTA)
+    stop_w = {"of", "the", "and", "for", "in", "on", "to", "at", "foundation", "ltd", "limited", "plc", "office"}
+    words_full = [w for w in re.findall(r"[A-Za-z]+", title_en or "") if w.lower() not in stop_w]
+    if 2 <= len(words_full) <= 8:
+        add("".join(w[0] for w in words_full))
+        if len(words_full) >= 4:
+            add("".join(w[0] for w in words_full[:4]))
+        if len(words_full) >= 5:
+            add("".join(w[0] for w in words_full[:5]))
+
+    return out[:8]
 
 
 def normalize_org_key(title: str) -> str:
-    s = re.sub(r"\([^)]*\)", " ", (title or "").lower())
+    s = (title or "").lower()
+    s = re.sub(r"\([^)]*\)", " ", s)
+    s = re.sub(r"\s*[-–|]\s*[a-z0-9]{2,14}\s*$", "", s)
     s = re.sub(r"[^a-z0-9\u0980-\u09ff]+", "", s)
     return s[:48]
 
@@ -1238,7 +1264,12 @@ def fetch_alljobs_with_playwright(
                             it["posts"] = int(cached["posts"])
                         cache_hits += 1
 
-                if (not has_direct or not has_dl) and aj_url and re.search(r"alljobs\.teletalk\.com\.bd/jobs/government/\d+", aj_url, re.I):
+                if (
+                    (not has_direct or not has_dl)
+                    and aj_url
+                    and "alljobs.teletalk.com.bd/" in aj_url.lower()
+                    and not is_blocked_non_circular_url(aj_url)
+                ):
                     detail_targets.append(it)
 
             if cache_hits:
@@ -1537,6 +1568,63 @@ def _count_active_apply_posts(apply_html: str) -> Tuple[int, bool]:
     return 0, False
 
 
+def _find_ongoing_circular_suburl(body: str, base_url: str, sub: str) -> str:
+    """
+    Many official Teletalk portals (MSW, BIAM, BEPZA, BPC, TAX24, CSSYLHET, DCRANGAMATI, BIWTA)
+    show a multi-circular landing page with an 'Ongoing Circular' or 'Current Circular' link
+    pointing to the active campaign subfolder (e.g. /biam2026/, /msw2026/, /biwtaV3/).
+    Extracts that active campaign URL while ignoring 'Previous Circular', PDF, admitcard & nav links.
+    """
+    if not body:
+        return ""
+    prev_m = re.search(r"previous\s+circulars?", body, re.I)
+    active_html = body[: prev_m.start()] if prev_m else body
+
+    ongoing_m = re.search(r"(?:ongoing|current)\s+circulars?", active_html, re.I)
+    if ongoing_m:
+        zone_start = active_html.rfind("<a", 0, ongoing_m.start())
+        if zone_start == -1 or (ongoing_m.start() - zone_start) > 250:
+            zone_start = max(0, ongoing_m.start() - 120)
+        search_zone = active_html[zone_start:]
+    else:
+        search_zone = active_html
+
+    candidates: List[Tuple[int, str]] = []
+    for m in re.finditer(r'<a[^>]+href\s*=\s*["\']([^"\'#]+)["\'][^>]*>(.*?)</a>', search_zone, re.I | re.S):
+        raw_href = m.group(1).strip()
+        link_txt = clean_text(m.group(2))
+        low_href = raw_href.lower()
+        low_txt = link_txt.lower()
+        if not raw_href or low_href.startswith(("javascript:", "mailto:", "tel:")):
+            continue
+        if any(bad in low_href for bad in (".pdf", ".doc", ".jpg", ".png", "admit", "payment", "recover", "contact", "faq", "login", "index.php")):
+            continue
+        if any(bad in low_txt for bad in ("previous", "admit", "payment", "recover", "home", "result", "contact", "alljobs")):
+            continue
+        full = urllib.parse.urljoin(base_url, raw_href)
+        parsed_full = urllib.parse.urlparse(full)
+        parsed_base = urllib.parse.urlparse(base_url)
+        if (parsed_full.hostname or "").lower() != (parsed_base.hostname or "").lower():
+            continue
+        if parsed_full.path.rstrip("/") == parsed_base.path.rstrip("/"):
+            continue
+
+        score = 0
+        if ongoing_m:
+            score += 40
+        if any(k in low_txt for k in ("current circular", "ongoing circular", "new", "2026", "2027", "circular ref", "dated")):
+            score += 50
+        if any(k in low_href for k in ("2026", "2027", sub.lower(), "apply", "home.php", "circular")):
+            score += 30
+        if score >= 50:
+            candidates.append((score, full))
+
+    if not candidates:
+        return ""
+    candidates.sort(key=lambda x: x[0], reverse=True)
+    return candidates[0][1]
+
+
 def probe_teletalk_portal(
     sub: str,
     today_bd: datetime.date,
@@ -1556,6 +1644,7 @@ def probe_teletalk_portal(
     if not body or len(body) < 80:
         return sub, None, False
 
+    # 1. Follow 1-hop meta-refresh or JS redirect
     redir = None
     m_meta = META_REFRESH_RE.search(body[:2500])
     if m_meta:
@@ -1575,7 +1664,20 @@ def probe_teletalk_portal(
     if not any(k in low_body for k in ("teletalk", "application", "admit", "circular", "apply", "online", "bangladesh")):
         return sub, None, False
 
-    plain = clean_text(body)
+    # 2. Follow multi-circular "Ongoing Circular" / "Current Circular" subfolder link if landing page has no direct apply.php
+    root_bn, root_en = _extract_title_from_html(body)
+    if not ACTIVE_APPLY_LINK_RE.search(body):
+        ongoing_url = _find_ongoing_circular_suburl(body, final_url, sub)
+        if ongoing_url:
+            sub_body, sub_final = http_get_with_final_url(ongoing_url, timeout=t_out, retries=0)
+            if sub_body and len(sub_body) >= 120:
+                body, final_url = sub_body, sub_final
+
+    # Strip "Previous Circular" archive text before extracting deadline so old 2023/2024 deadlines don't cause false expiry
+    prev_cut = re.search(r"previous\s+circulars?", body, re.I)
+    active_body_for_dates = body[: prev_cut.start()] if prev_cut else body
+    plain = clean_text(active_body_for_dates)
+
     st, dl = extract_dates_from_text(plain, today_bd)
     if dl and is_expired(dl, today_bd):
         return sub, None, True
@@ -1584,6 +1686,10 @@ def probe_teletalk_portal(
 
     posts = extract_post_count(plain)
     bn_title, en_title = _extract_title_from_html(body)
+    if not bn_title:
+        bn_title = root_bn
+    if not en_title:
+        en_title = root_en
 
     has_active_apply_form = False
     m_apply = ACTIVE_APPLY_LINK_RE.search(body)
@@ -1713,9 +1819,18 @@ def merge_two_records(old_rec: dict, new_rec: dict, today_bd: datetime.date) -> 
     if is_generic(old_rec.get("enTitle", "")) and not is_generic(new_rec.get("enTitle", "")):
         merged["enTitle"] = new_rec["enTitle"]
 
-    if extract_teletalk_subdomain(new_rec.get("url", "")) and not extract_teletalk_subdomain(old_rec.get("url", "")):
+    new_sub = extract_teletalk_subdomain(new_rec.get("url", ""))
+    old_sub = extract_teletalk_subdomain(old_rec.get("url", ""))
+    if new_sub and not old_sub:
         merged["url"] = new_rec["url"]
         merged["domain"] = new_rec["domain"]
+        merged["code"] = new_sub.upper()[:14]
+        merged["badge"] = make_badge(merged["code"], merged.get("enTitle", ""))
+    elif new_sub and old_sub == new_sub:
+        old_path = urllib.parse.urlparse(old_rec.get("url", "")).path.strip("/")
+        new_path = urllib.parse.urlparse(new_rec.get("url", "")).path.strip("/")
+        if new_path and not old_path:
+            merged["url"] = new_rec["url"]
 
     if new_rec.get("deadline") and (not old_rec.get("deadline") or new_rec["deadline"] > old_rec["deadline"]):
         merged["deadline"] = new_rec["deadline"]
@@ -1917,7 +2032,7 @@ def main() -> int:
     now_bd = datetime.datetime.now(BD_TZ)
     today_bd = now_bd.date()
     today_iso = today_bd.isoformat()
-    print(f"[INFO] Starting AbedonSathi Auto-Sync (v7 — Detail Resolver + Smart Cache) at {now_bd.isoformat()}")
+    print(f"[INFO] Starting AbedonSathi Auto-Sync (v8 — Subfolder + Acronym + Detail Resolver) at {now_bd.isoformat()}")
 
     existing_raw = load_json_safe(OUTPUT_PATH)
     existing = existing_raw if isinstance(existing_raw, dict) else {}
@@ -1951,12 +2066,21 @@ def main() -> int:
         for c_sub in cands:
             alljobs_priority_subs.add(c_sub)
 
-    discovered_subs: Set[str] = set(crtsh_subs) | set(WATCHLIST_SUBDOMAINS) | alljobs_priority_subs
     for old_c in existing.get("circulars", []) or []:
-        if isinstance(old_c, dict):
-            sub = extract_teletalk_subdomain(str(old_c.get("url", "")))
-            if sub:
-                discovered_subs.add(sub)
+        if not isinstance(old_c, dict) or str(old_c.get("code", "")).upper() == "ALLJOBS":
+            continue
+        sub = extract_teletalk_subdomain(str(old_c.get("url", "")))
+        if sub:
+            alljobs_priority_subs.add(sub)
+        elif str(old_c.get("domain") or "").lower() == "alljobs.teletalk.com.bd":
+            for g_sub in guess_candidate_subdomains(
+                title_en=str(old_c.get("enTitle") or ""),
+                title_bn=str(old_c.get("bnTitle") or ""),
+                code=str(old_c.get("code") or ""),
+            ):
+                alljobs_priority_subs.add(g_sub)
+
+    discovered_subs: Set[str] = set(crtsh_subs) | set(WATCHLIST_SUBDOMAINS) | alljobs_priority_subs
 
     probe_targets = sorted(discovered_subs)
     print(f"[INFO] Layer 3: Deep-probing {len(probe_targets)} official *.teletalk.com.bd portals ({len(alljobs_priority_subs)} priority from AllJobs)...")
@@ -2075,28 +2199,46 @@ def main() -> int:
         if old_sub and old_sub in explicitly_expired_subs:
             continue
         old_dom = str(old_c.get("domain") or "").lower()
+        old_posts = int(old_c.get("posts") or 0)
+        old_start = str(old_c.get("startDate") or "")
         if old_dom == "alljobs.teletalk.com.bd":
-            # Upgrade from resolvedCache if available
-            cached = resolved_cache.get(old_url)
-            if cached and normalize_url(cached.get("url", "")) and not is_blocked_non_circular_url(cached.get("url", "")):
-                old_url = normalize_url(cached["url"])
-                if not old_dl and cached.get("deadline"):
-                    old_dl = parse_iso_date(cached["deadline"])
-            else:
-                if not old_dl and int(old_c.get("posts") or 0) <= 0:
-                    continue
-                # If AllJobs loaded live AND this old alljobs-only item has no deadline and vanished from AllJobs -> drop it!
-                old_title_norm = normalize_org_key(old_c.get("enTitle") or old_c.get("bnTitle") or "")
-                if alljobs_succeeded and not old_dl and old_url.lower() not in live_alljobs_urls and old_title_norm not in live_alljobs_titles:
-                    continue
+            # First try direct upgrade from newly verified Layer 3 probed_items
+            upgraded_direct = False
+            for g_sub in guess_candidate_subdomains(
+                title_en=str(old_c.get("enTitle") or ""),
+                title_bn=str(old_c.get("bnTitle") or ""),
+                code=str(old_c.get("code") or ""),
+            ):
+                if g_sub in probed_items:
+                    p_hit = probed_items[g_sub]
+                    old_url = p_hit["explicitUrl"]
+                    if not old_dl and p_hit.get("deadline"):
+                        old_dl = parse_iso_date(p_hit["deadline"])
+                    if not old_start and p_hit.get("startDate"):
+                        old_start = parse_iso_date(p_hit["startDate"])
+                    old_posts = max(old_posts, int(p_hit.get("posts") or 0))
+                    upgraded_direct = True
+                    break
+            if not upgraded_direct:
+                cached = resolved_cache.get(old_url)
+                if cached and normalize_url(cached.get("url", "")) and not is_blocked_non_circular_url(cached.get("url", "")):
+                    old_url = normalize_url(cached["url"])
+                    if not old_dl and cached.get("deadline"):
+                        old_dl = parse_iso_date(cached["deadline"])
+                else:
+                    if not old_dl and old_posts <= 0:
+                        continue
+                    old_title_norm = normalize_org_key(old_c.get("enTitle") or old_c.get("bnTitle") or "")
+                    if alljobs_succeeded and not old_dl and old_url.lower() not in live_alljobs_urls and old_title_norm not in live_alljobs_titles:
+                        continue
         if old_c.get("isLive") or old_dl:
             upsert_record(build_circular_record({
                 "enTitle": old_c.get("enTitle") or old_c.get("bnTitle") or "",
                 "bnTitle": old_c.get("bnTitle") or old_c.get("enTitle") or "",
                 "code": old_c.get("code") or "",
                 "explicitUrl": old_url,
-                "posts": old_c.get("posts") or 0,
-                "startDate": old_c.get("startDate") or "",
+                "posts": old_posts,
+                "startDate": old_start,
                 "deadline": old_dl,
                 "pinned": bool(old_c.get("pinned", False)),
             }, "", today_bd))
