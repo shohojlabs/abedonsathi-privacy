@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Terms &amp; Conditions and Disclaimer — AbedonSathi (Shohoj Labs)</title>
+  <meta name="description" content="Terms of Use, Non-Government Disclaimer, and Limitation of Liability for AbedonSathi by Shohoj Labs." />
+  <meta name="theme-color" content="#155E75" />
+  <style>
+    :root {
+      --brand: #155E75;
+      --brand-deep: #0E4A5E;
+      --brand-soft: #E6F2F5;
+      --warn-bg: #FFFBEB;
+      --warn-border: #FDE68A;
+      --warn-text: #92400E;
+      --bg: #F1F6F9;
+      --card: #FFFFFF;
+      --text: #172B34;
+      --muted: #475569;
+      --border: #D5E8ED;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --brand: #67D4E4;
+        --brand-deep: #80C5D5;
+        --brand-soft: rgba(103, 212, 228, 0.14);
+        --warn-bg: rgba(120, 53, 15, 0.28);
+        --warn-border: rgba(251, 191, 36, 0.35);
+        --warn-text: #FCD34D;
+        --bg: #081318;
+        --card: #102028;
+        --text: #F1F5F9;
+        --muted: #A9BBC3;
+        --border: #243A43;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Bengali", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    header {
+      background: linear-gradient(155deg, #176B82 0%, #155E75 55%, #0E4759 100%);
+      color: #FFFFFF;
+      padding: 28px 16px 34px;
+    }
+    .wrap { max-width: 820px; margin: 0 auto; }
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    h1 { margin: 0; font-size: 24px; line-height: 1.3; }
+    .meta { margin: 6px 0 0; font-size: 13.5px; color: #D5EAF0; }
+    .lang-switch {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .lang-btn {
+      border: 0;
+      background: transparent;
+      color: #E2F3F7;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .lang-btn.active {
+      background: #FFFFFF;
+      color: #104C62;
+    }
+    main {
+      max-width: 820px;
+      margin: -18px auto 40px;
+      padding: 0 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px 20px;
+      box-shadow: 0 4px 18px rgba(14, 74, 94, 0.08);
+    }
+    .notice-box {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      font-size: 14.5px;
+    }
+    h2 {
+      font-size: 17.5px;
+      color: var(--brand-deep);
+      margin: 22px 0 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    h2:first-of-type { border-top: 0; padding-top: 0; margin-top: 8px; }
+    p { margin: 0 0 10px; font-size: 15px; color: var(--text); }
+    ul { margin: 0 0 12px; padding-left: 20px; font-size: 15px; }
+    li { margin-bottom: 6px; }
+    a { color: var(--brand); font-weight: 600; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .footer {
+      margin-top: 24px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="top-row">
+        <div>
+          <h1 id="pageTitle">Terms &amp; Disclaimer — AbedonSathi</h1>
+          <p class="meta" id="pageMeta">Developer: Shohoj Labs • Effective Date: December 19, 2026</p>
+        </div>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" id="btnEn" class="lang-btn active" onclick="setLang('en')">English</button>
+          <button type="button" id="btnBn" class="lang-btn" onclick="setLang('bn')">বাংলা</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="card">
+      <!-- ==================== ENGLISH VERSION ==================== -->
+      <article id="contentEn">
+        <div class="notice-box">
+          <strong>Important Notice:</strong> By installing or using <strong>AbedonSathi</strong>, you agree to these Terms &amp; Conditions. Auto-fill, photo/signature resizing, age calculation, and circular alerts are provided solely as personal convenience aids. <strong>You are solely responsible for verifying every single detail before submitting any job application.</strong>
+        </div>
+
+        <h2>1. Non-Government Entity Disclaimer</h2>
+        <p>AbedonSathi is an independent utility application built by <strong>Shohoj Labs</strong>. It is <strong>not</strong> an official app of the Government of Bangladesh, Teletalk Bangladesh Limited, BPSC, or any ministry or department. Official recruitment notices and application portals belong solely to their respective organizations (e.g., <code>*.teletalk.com.bd</code> and <code>*.gov.bd</code>).</p>
+
+        <h2>2. Auto-Fill Accuracy &amp; User Verification Responsibility</h2>
+        <p>The Auto-Fill feature populates supported form fields using the profile data you entered locally on your device. Because third-party recruitment portals may modify field names, dropdowns, quotas, or validation rules without notice:</p>
+        <ul>
+          <li>You <strong>must manually inspect and verify</strong> every filled field, dropdown selection, address, academic record, photo, and signature prior to clicking Submit.</li>
+          <li>AbedonSathi does not bypass CAPTCHAs and never submits any application automatically on your behalf.</li>
+          <li><strong>No Liability for Application Errors:</strong> Neither AbedonSathi nor Shohoj Labs shall be held liable for incorrect entries, skipped fields, missed opportunities, disqualification, or rejected applications resulting from reliance on Auto-Fill.</li>
+        </ul>
+
+        <h2>3. Circulars, Deadlines &amp; Age Eligibility Calculator</h2>
+        <p>Job circular summaries, vacancy counts, start dates, and deadlines are aggregated automatically from public sources (such as <code>alljobs.teletalk.com.bd</code>) for informational convenience. Technical delays, source changes, or corrigenda may occur. You must always confirm eligibility criteria, age limits, fees, and final deadlines directly from the official recruitment circular (PDF) published by the recruiting authority.</p>
+
+        <h2>4. 16222 SMS Guide &amp; Application Fees</h2>
+        <p>AbedonSathi does not collect, process, or intermediate any payment or application fee. The 16222 SMS helper merely formats sample SMS text for your convenience. Shohoj Labs is not responsible for failed SMS delivery, incorrect company codes, missed 72-hour payment windows, network issues, or mobile balance deductions.</p>
+
+        <h2>5. Photo &amp; Signature Resizer (Including Offline AI Studio)</h2>
+        <p>Before uploading any resized or offline AI-processed photo (300×300 px) or signature (300×80 px), you are responsible for checking image clarity, background compliance, file size, and visual accuracy against the target circular's instructions.</p>
+
+        <h2>6. Local Data Storage, Backups &amp; Forgotten PIN</h2>
+        <p>Because AbedonSathi keeps your personal vault strictly on your device and does not maintain cloud copies, Shohoj Labs cannot recover lost data caused by device loss, damage, app uninstallation, clearing app storage, or forgetting your 6-digit PIN without an exported backup.</p>
+
+        <h2>7. "As-Is" Service &amp; Limitation of Liability</h2>
+        <p>AbedonSathi is provided on an <strong>"AS IS"</strong> and <strong>"AS AVAILABLE"</strong> basis without warranties of any kind, express or implied. To the maximum extent permitted by applicable law, <strong>Shohoj Labs</strong> and its developers shall not be liable for any direct, indirect, incidental, consequential, or special damages — including loss of employment opportunity, application errors, fee loss, or third-party portal downtime — arising out of or related to your use of the app.</p>
+
+        <h2>8. Updates &amp; Contact</h2>
+        <p>Shohoj Labs may update these Terms from time to time as features evolve. Continued use of the app after updates constitutes acceptance of the revised Terms. For questions or support, email <a href="mailto:support.shohojlabs@gmail.com">support.shohojlabs@gmail.com</a>.</p>
+      </article>
+
+      <!-- ==================== BANGLA VERSION ==================== -->
+      <article id="contentBn" class="hidden" lang="bn">
+        <div class="notice-box">
+          <strong>গুরুত্বপূর্ণ ঘোষণা:</strong> <strong>AbedonSathi</strong> অ্যাপটি ইনস্টল বা ব্যবহার করার মাধ্যমে আপনি নিচের শর্তাবলি ও ডিসক্লেইমার মেনে নিচ্ছেন। অটো-ফিল, ছবি/স্বাক্ষর রিসাইজার, বয়স ক্যালকুলেটর ও সার্কুলার তালিকা কেবল ব্যক্তিগত সহায়ক টুল। <strong>যেকোনো চাকরির আবেদন চূড়ান্তভাবে সাবমিট করার আগে প্রতিটি তথ্য নিজ দায়িত্বে যাচাই করা বাধ্যতামূলক।</strong>
+        </div>
+
+        <h2>১. অ-সরকারি পরিচয় (ডিসক্লেইমার)</h2>
+        <p>AbedonSathi হলো <strong>Shohoj Labs</strong> নির্মিত একটি স্বাধীন ব্যক্তিগত সহায়ক অ্যাপ। এটি বাংলাদেশ সরকার, টেলিটক বাংলাদেশ লিমিটেড, পিএসসি বা কোনো সরকারি মন্ত্রণালয়/অধিদপ্তরের অফিশিয়াল অ্যাপ নয়। মূল নিয়োগ বিজ্ঞপ্তি ও আবেদন পোর্টাল সংশ্লিষ্ট প্রতিষ্ঠানের (<code>*.teletalk.com.bd</code> ও <code>*.gov.bd</code>) অধীন।</p>
+
+        <h2>২. অটো-ফিলের নির্ভুলতা ও ব্যবহারকারীর দায়িত্ব</h2>
+        <p>অটো-ফিল ফিচারটি আপনার নিজের ফোনে সেভ করা প্রোফাইলের তথ্য ব্যবহার করে সাপোর্টেড টেলিটক ফর্মের ঘর পূরণে সাহায্য করে। তবে যেকোনো সময় ওয়েবসাইটের ফর্মের কাঠামো, ড্রপডাউন বা নিয়ম পরিবর্তিত হতে পারে:</p>
+        <ul>
+          <li>চূড়ান্ত <strong>Submit</strong> বাটনে ক্লিক করার আগে প্রতিটি ঘর, ড্রপডাউন, ঠিকানা, শিক্ষাগত তথ্য, ছবি ও স্বাক্ষর নিজ চোখে যাচাই করা ব্যবহারকারীর একান্ত দায়িত্ব।</li>
+          <li>অ্যাপটি কখনোই ক্যাপচা (CAPTCHA) বাইপাস করে না এবং ব্যবহারকারীর অনুমতি ছাড়া নিজে থেকে ফর্ম সাবমিট করে না।</li>
+          <li><strong>ভুল আবেদনের দায়ভার মুক্তি:</strong> অটো-ফিল ব্যবহারের ফলে কোনো তথ্য ভুল বসা, বাদ পড়া, আবেদন অসম্পূর্ণ থাকা বা আবেদন বাতিল হওয়ার জন্য AbedonSathi বা Shohoj Labs কোনোভাবেই দায়ী থাকবে না।</li>
+        </ul>
+
+        <h2>৩. সার্কুলার, ডেডলাইন ও বয়স ক্যালকুলেটর</h2>
+        <p>চলমান সার্কুলারের তালিকা, পদসংখ্যা ও শেষ তারিখ পাবলিক সোর্স (যেমন <code>alljobs.teletalk.com.bd</code>) থেকে স্বয়ংক্রিয়ভাবে সংগৃহীত হয়; এতে প্রযুক্তিগত বিলম্ব বা সংশোধনী থাকতে পারে। আবেদনের আগে সংশ্লিষ্ট প্রতিষ্ঠানের মূল নিয়োগ বিজ্ঞপ্তি (PDF) থেকে বয়সসীমা, যোগ্যতা, কোটা ও শেষ তারিখ যাচাই করে নেওয়া ব্যবহারকারীর দায়িত্ব।</p>
+
+        <h2>৪. 16222 SMS গাইড ও আবেদন ফি</h2>
+        <p>AbedonSathi কোনো টাকা বা আবেদন ফি গ্রহণ করে না। 16222 SMS গাইড কেবল নমুনা ফরম্যাট দেখিয়ে সহায়তা করে। SMS পাঠানো ব্যর্থ হওয়া, ভুল কোম্পানি কোড, ৭২ ঘণ্টার সময়সীমা অতিক্রম হওয়া, নেটওয়ার্ক সমস্যা বা মোবাইল ব্যালেন্স কাটার বিষয়ে Shohoj Labs-এর কোনো দায়বদ্ধতা নেই।</p>
+
+        <h2>৫. ছবি ও স্বাক্ষর প্রসেসিং (অফলাইন AI স্টুডিওসহ)</h2>
+        <p>রিসাইজার বা অফলাইন AI দিয়ে প্রস্তুতকৃত ৩০০×৩০০ ছবি ও ৩০০×৮০ স্বাক্ষর সংশ্লিষ্ট নিয়োগ বিজ্ঞপ্তির শর্ত, মাপ ও মানদণ্ডের সাথে সামঞ্জস্যপূর্ণ কি না, তা আপলোডের আগে ব্যবহারকারীকেই নিশ্চিত করতে হবে।</p>
+
+        <h2>৬. লোকাল ডেটা সংরক্ষণ, ব্যাকআপ ও PIN ভুলে যাওয়া</h2>
+        <p>আপনার সব ব্যক্তিগত তথ্য শুধুমাত্র আপনার ডিভাইসেই সংরক্ষিত থাকে এবং আমাদের কোনো ক্লাউড কপি নেই। তাই ফোন হারানো/নষ্ট হওয়া, অ্যাপ আনইনস্টল করা, স্টোরেজ ক্লিয়ার করা বা ব্যাকআপ ছাড়া ৬ ডিজিটের PIN ভুলে গেলে ডেটা পুনরুদ্ধার সম্ভব নয়—এর দায় Shohoj Labs বহন করবে না।</p>
+
+        <h2>৭. "যেমন আছে (As-Is)" সেবা ও দায়বদ্ধতার সীমা</h2>
+        <p>AbedonSathi অ্যাপটি কোনো প্রকার প্রত্যক্ষ বা পরোক্ষ গ্যারান্টি ছাড়া <strong>"যেমন আছে (As-Is)"</strong> ভিত্তিতে প্রদান করা হয়। প্রযোজ্য আইনের সর্বোচ্চ সীমা অনুযায়ী, অ্যাপ ব্যবহারের ফলে সৃষ্ট কোনো প্রত্যক্ষ বা পরোক্ষ ক্ষতি—যেমন চাকরির সুযোগ হারানো, আবেদনে ভুল-ত্রুটি, আর্থিক ক্ষতি বা তৃতীয় পক্ষের পোর্টাল (<code>*.teletalk.com.bd</code>) ডাউন থাকা—এর জন্য <strong>Shohoj Labs</strong> বা এর ডেভেলপাররা কোনোভাবেই দায়ী থাকবেন না।</p>
+
+        <h2>৮. শর্তাবলি পরিবর্তন ও যোগাযোগ</h2>
+        <p>প্রয়োজন অনুযায়ী Shohoj Labs যেকোনো সময় এই শর্তাবলি হালনাগাদ করতে পারে। আপডেটের পর অ্যাপ ব্যবহার অব্যাহত রাখা সংশোধিত শর্তাবলির প্রতি সম্মতি হিসেবে গণ্য হবে। যেকোনো প্রশ্ন বা সাপোর্টের জন্য ইমেইল করুন: <a href="mailto:support.shohojlabs@gmail.com">support.shohojlabs@gmail.com</a>।</p>
+      </article>
+
+      <div class="footer">
+        <span>© 2026 Shohoj Labs — AbedonSathi</span>
+        <a href="./privacy-policy.html" id="privacyLinkFooter">← Privacy Policy</a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    function setLang(lang) {
+      var isBn = lang === 'bn';
+      document.documentElement.lang = isBn ? 'bn' : 'en';
+      document.getElementById('contentEn').classList.toggle('hidden', isBn);
+      document.getElementById('contentBn').classList.toggle('hidden', !isBn);
+      document.getElementById('btnEn').classList.toggle('active', !isBn);
+      document.getElementById('btnBn').classList.toggle('active', isBn);
+      document.getElementById('pageTitle').textContent = isBn ? 'শর্তাবলি ও ডিসক্লেইমার — AbedonSathi' : 'Terms & Disclaimer — AbedonSathi';
+      document.getElementById('pageMeta').textContent = isBn ? 'ডেভেলপার: Shohoj Labs • কার্যকর তারিখ: ১৯ ডিসেম্বর ২০২৬' : 'Developer: Shohoj Labs • Effective Date: December 19, 2026';
+      document.getElementById('privacyLinkFooter').textContent = isBn ? '← প্রাইভেসি পলিসি' : '← Privacy Policy';
+    }
+    if (location.search.indexOf('lang=bn') !== -1) setLang('bn');
+  </script>
+</body>
+</html>
