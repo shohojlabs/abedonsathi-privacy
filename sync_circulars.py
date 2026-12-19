@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-AbedonSathi Live Direct Teletalk Circulars Auto-Sync & FCM Push (v5)
+AbedonSathi Live Direct Teletalk Circulars Auto-Sync & FCM Push (v6)
 ====================================================================
 Runs automatically in `abedonsathi-privacy` via `.github/workflows/sync-circulars.yml`
 (`python sync_circulars.py`).
@@ -65,9 +65,9 @@ BD_TZ = datetime.timezone(datetime.timedelta(hours=6))
 MAX_CIRCULARS = 120
 MAX_NOTIFICATIONS = 25
 REQUEST_TIMEOUT = 15
-PROBE_TIMEOUT = 8
-PROBE_WORKERS = 16
-MAX_CRTSH_SUBS = 140
+PROBE_TIMEOUT = 7
+PROBE_WORKERS = 24
+MAX_DISCOVERED_SUBS = 220
 
 FCM_TOPIC = "abedonsathi_circulars"
 FCM_CHANNEL_ID = "abedon_circulars"
@@ -265,6 +265,34 @@ def extract_teletalk_subdomain(raw_url: str) -> str:
         return sub
     except Exception:
         return ""
+
+
+def is_blocked_non_circular_url(raw_url: str) -> bool:
+    """
+    Rejects non-recruitment corporate/utility Teletalk hosts such as www.teletalk.com.bd,
+    teletalk.com.bd, my.teletalk.com.bd, vas.teletalk.com.bd, or generic alljobs root links
+    so footer/navbar links can NEVER sneak into circulars.json.
+    """
+    if not raw_url:
+        return True
+    try:
+        u = urllib.parse.urlparse(raw_url.strip())
+        host = (u.hostname or "").lower().strip()
+        path = (u.path or "").lower().strip()
+        if not host:
+            return True
+        if host in ("teletalk.com.bd", "www.teletalk.com.bd"):
+            return True
+        if host == "alljobs.teletalk.com.bd":
+            # Only allow specific job detail pages; root/list pages are handled by ALLJOBS_PINNED_RECORD
+            return not bool(re.search(r"/jobs/government/\d+", path))
+        if host.endswith(".teletalk.com.bd"):
+            sub = host[: -len(".teletalk.com.bd")]
+            if "." in sub or not sub or sub in IGNORED_SUBDOMAINS:
+                return True
+        return False
+    except Exception:
+        return True
 
 
 def clean_text(val: Any) -> str:
@@ -729,10 +757,12 @@ def extract_jobs_from_json_payload(data: Any, source_label: str) -> List[dict]:
 # ==================== LAYER 1: PLAYWRIGHT REAL BROWSER ALLJOBS SCRAPER ====================
 def fetch_alljobs_with_playwright(today_bd: datetime.date) -> List[dict]:
     """
-    Launches headless Chromium via Playwright on https://alljobs.teletalk.com.bd/jobs/government.
-    - Intercepts all live JSON XHR/fetch responses made by AllJobs's React/Next.js frontend.
-    - Scrolls and steps through pagination buttons to capture ALL active government jobs.
-    - Also scrapes rendered DOM links/cards as a second capture pass.
+    Launches headless Chromium via Playwright on AllJobs Teletalk:
+    - Intercepts JSON XHR/Fetch responses from ANY non-tracker backend host
+      (including separate API subdomains like api.alljobs.teletalk.com.bd or external backends).
+    - Opens homepage first, clicks GOVERNMENT JOBS card (matching real user flow),
+      and also visits /jobs/government directly.
+    - Extracts both live JSON payloads and rendered DOM job cards/links.
     """
     try:
         from playwright.sync_api import sync_playwright
@@ -742,7 +772,11 @@ def fetch_alljobs_with_playwright(today_bd: datetime.date) -> List[dict]:
 
     collected: List[dict] = []
     seen_keys: Set[Tuple[str, str]] = set()
-    intercepted_json_count = 0
+    intercepted_json_urls: List[str] = []
+    SKIP_XHR_HOSTS = (
+        "google-analytics.com", "googletagmanager.com", "doubleclick.net",
+        "facebook.net", "clarity.ms", "fonts.googleapis.com",
+    )
 
     def add_items(items: List[dict]) -> None:
         for it in items:
@@ -777,22 +811,26 @@ def fetch_alljobs_with_playwright(today_bd: datetime.date) -> List[dict]:
             page.route("**/*", route_filter)
 
             def on_response(resp):
-                nonlocal intercepted_json_count
                 try:
                     if resp.status >= 400:
                         return
-                    u = resp.url.lower()
-                    if "alljobs.teletalk.com.bd" not in u:
+                    u = resp.url
+                    ul = u.lower()
+                    if any(sk in ul for sk in SKIP_XHR_HOSTS):
+                        return
+                    if resp.request.resource_type not in ("xhr", "fetch", "document"):
                         return
                     ct = (resp.headers.get("content-type") or "").lower()
-                    if "json" not in ct and "/api/" not in u:
+                    if "json" not in ct and "/api" not in ul and "job" not in ul:
                         return
-                    txt = resp.text()
-                    if not txt or txt.lstrip()[:1] not in ("{", "["):
+                    txt_body = resp.text()
+                    if not txt_body or txt_body.lstrip()[:1] not in ("{", "["):
                         return
-                    data = json.loads(txt)
-                    intercepted_json_count += 1
-                    items = extract_jobs_from_json_payload(data, f"playwright_xhr:{urllib.parse.urlparse(resp.url).path}")
+                    data = json.loads(txt_body)
+                    if len(intercepted_json_urls) < 12:
+                        intercepted_json_urls.append(u[:120])
+                    pu = urllib.parse.urlparse(u)
+                    items = extract_jobs_from_json_payload(data, f"playwright_xhr:{pu.netloc}{pu.path}")
                     if items:
                         add_items(items)
                 except Exception:
@@ -800,18 +838,48 @@ def fetch_alljobs_with_playwright(today_bd: datetime.date) -> List[dict]:
 
             page.on("response", on_response)
 
-            print(f"[INFO] Layer 1 (Playwright): Opening {ALLJOBS_GOVT_URL} ...")
+            # Step 1: Open AllJobs homepage and click GOVERNMENT JOBS card (triggers real SPA API)
+            print("[INFO] Layer 1 (Playwright): Opening https://alljobs.teletalk.com.bd/ ...")
             try:
-                page.goto(ALLJOBS_GOVT_URL, wait_until="domcontentloaded", timeout=35000)
-            except Exception as nav_exc:
-                print(f"[WARN] Playwright goto timeout/partial: {nav_exc}")
+                page.goto("https://alljobs.teletalk.com.bd/", wait_until="domcontentloaded", timeout=30000)
+                try:
+                    page.wait_for_load_state("networkidle", timeout=14000)
+                except Exception:
+                    page.wait_for_timeout(5000)
+                clicked_govt = page.evaluate("""() => {
+                    const els = Array.from(document.querySelectorAll('a, button, div, span, h2, h3, p'));
+                    for (const el of els) {
+                        const txt = (el.innerText || '').trim().toUpperCase();
+                        if (txt === 'GOVERNMENT JOBS' || (txt.includes('GOVERNMENT JOBS') && txt.length < 40)) {
+                            const clickable = el.closest('a, button, [role="button"], .card, [class*="card"]') || el;
+                            clickable.click();
+                            return true;
+                        }
+                    }
+                    return false;
+                }""")
+                if clicked_govt:
+                    print("[INFO] Clicked GOVERNMENT JOBS on AllJobs homepage; waiting for job list...")
+                    try:
+                        page.wait_for_load_state("networkidle", timeout=15000)
+                    except Exception:
+                        page.wait_for_timeout(5000)
+            except Exception as home_exc:
+                print(f"[WARN] Playwright homepage step note: {home_exc}")
 
-            try:
-                page.wait_for_load_state("networkidle", timeout=15000)
-            except Exception:
-                page.wait_for_timeout(5000)
+            # Step 2: If still on homepage or got few items, directly open /jobs/government
+            if len(collected) < 3 and "/jobs/government" not in (page.url or "").lower():
+                try:
+                    page.goto(ALLJOBS_GOVT_URL, wait_until="domcontentloaded", timeout=30000)
+                    try:
+                        page.wait_for_load_state("networkidle", timeout=14000)
+                    except Exception:
+                        page.wait_for_timeout(5000)
+                except Exception as nav_exc:
+                    print(f"[WARN] Playwright /jobs/government note: {nav_exc}")
 
-            for _ in range(6):
+            # Step 3: Scroll & step through pagination up to 8 pages
+            for _ in range(8):
                 try:
                     page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
                     page.wait_for_timeout(1200)
@@ -833,20 +901,25 @@ def fetch_alljobs_with_playwright(today_bd: datetime.date) -> List[dict]:
                 except Exception:
                     break
 
+            # Step 4: Broad rendered DOM link/card extraction
             try:
+                cur_url = page.url or ""
                 dom_cards = page.evaluate("""() => {
                     const out = [];
                     const seen = new Set();
                     const anchors = Array.from(document.querySelectorAll('a[href]'));
                     for (const a of anchors) {
+                        if (a.closest('footer, header, nav')) continue;
                         const href = a.href || '';
-                        if (!href) continue;
-                        const isJob = /\\/jobs\\/government\\/\\d+/i.test(href) ||
-                            (/^https?:\\/\\/[a-z0-9-]+\\.teletalk\\.com\\.bd/i.test(href) && !/alljobs\\.teletalk\\.com\\.bd/i.test(href));
-                        if (!isJob || seen.has(href)) continue;
+                        if (!href || seen.has(href)) continue;
+                        if (/^https?:\/\/(?:www\.|my\.|vas\.|care\.|corporate\.|selfcare\.)?teletalk\.com\.bd(?:\/|$)/i.test(href)) continue;
+                        const isJob = /\/(?:jobs|job|circular|government|govt)\/[a-z0-9_-]{2,}/i.test(href) ||
+                            (/^https?:\/\/[a-z0-9-]+\.teletalk\.com\.bd/i.test(href) && !/(?:alljobs|www)\.teletalk\.com\.bd/i.test(href));
+                        if (!isJob) continue;
+                        if (/\/(?:login|register|signup|profile|about|contact|faq|privacy|terms)/i.test(href)) continue;
                         seen.add(href);
                         let card = a.closest('article, tr, li, .card, [class*="card"], [class*="job"], div') || a;
-                        if (card && (card.innerText || '').length > 600 && a.parentElement) card = a.parentElement;
+                        if (card && (card.innerText || '').length > 650 && a.parentElement) card = a.parentElement;
                         out.push({
                             href,
                             linkText: (a.innerText || '').trim(),
@@ -859,12 +932,12 @@ def fetch_alljobs_with_playwright(today_bd: datetime.date) -> List[dict]:
                 dom_items: List[dict] = []
                 for c in dom_cards:
                     href = normalize_url(c.get("href") or "")
-                    if not href:
+                    if not href or is_blocked_non_circular_url(href):
                         continue
                     card_txt = clean_text(c.get("cardText") or "")
                     link_txt = clean_text(c.get("linkText") or "")
                     title = link_txt
-                    if not title or title.lower() in ("view job", "apply", "apply now", "details", "see openings", "view"):
+                    if not title or title.lower() in ("view job", "apply", "apply now", "details", "see openings", "view", "view details"):
                         first_line = (c.get("cardText") or "").split("\n")[0].strip()
                         title = clean_org_title(first_line)
                     title = clean_org_title(title)
@@ -888,7 +961,7 @@ def fetch_alljobs_with_playwright(today_bd: datetime.date) -> List[dict]:
                         "source": "playwright_dom",
                     })
                 if dom_items:
-                    print(f"[OK] Playwright DOM pass captured {len(dom_items)} job link(s).")
+                    print(f"[OK] Playwright DOM pass captured {len(dom_items)} job link(s) on {cur_url}")
                     add_items(dom_items)
             except Exception as dom_exc:
                 print(f"[WARN] Playwright DOM extract note: {dom_exc}")
@@ -897,7 +970,9 @@ def fetch_alljobs_with_playwright(today_bd: datetime.date) -> List[dict]:
     except Exception as exc:
         print(f"[WARN] Playwright AllJobs pass failed: {exc}")
 
-    print(f"[INFO] Layer 1 (Playwright) intercepted {intercepted_json_count} JSON resp(s), total candidates: {len(collected)}")
+    if intercepted_json_urls:
+        print(f"[DEBUG] Playwright JSON endpoints seen: {intercepted_json_urls[:6]}")
+    print(f"[INFO] Layer 1 (Playwright) intercepted {len(intercepted_json_urls)} JSON resp(s), total candidates: {len(collected)}")
     return collected
 
 
@@ -915,44 +990,125 @@ def fetch_alljobs_http_fallback() -> List[dict]:
     return []
 
 
-# ==================== LAYER 2: CERTIFICATE TRANSPARENCY (crt.sh) DISCOVERY ====================
-def discover_subdomains_from_crtsh(today_bd: datetime.date) -> List[str]:
-    url = "https://crt.sh/?q=%25.teletalk.com.bd&output=json"
-    print("[INFO] Layer 2: Querying crt.sh Certificate Transparency for recent *.teletalk.com.bd portals...")
-    txt = http_get_text(url, accept="application/json", timeout=22, retries=1)
-    if not txt or txt.lstrip()[:1] != "[":
-        print("[WARN] crt.sh unavailable or returned non-JSON — skipping Layer 2.")
-        return []
+# ==================== LAYER 2: RESILIENT MULTI-SOURCE SUBDOMAIN DISCOVERY ====================
+def _extract_valid_sub_from_host(raw_host: str) -> str:
+    host = (raw_host or "").strip().lower().lstrip("*.")
+    if not host.endswith(".teletalk.com.bd"):
+        return ""
+    sub = host[: -len(".teletalk.com.bd")]
+    if "." in sub or not sub or sub in IGNORED_SUBDOMAINS:
+        return ""
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,30}", sub):
+        return ""
+    return sub
 
+
+def discover_subdomains_multi_source(today_bd: datetime.date) -> List[str]:
+    """
+    Discovers official *.teletalk.com.bd subdomains from 4 independent free public indexes
+    so if crt.sh is rate-limited/down, CertSpotter / Wayback CDX / HackerTarget still succeed.
+    """
+    sub_score: Dict[str, str] = {}
+    cutoff_120 = (today_bd - datetime.timedelta(days=120)).isoformat()
+    cutoff_wayback = (today_bd - datetime.timedelta(days=180)).strftime("%Y%m%d")
+
+    def add_sub(sub: str, ts: str = "") -> None:
+        if not sub:
+            return
+        if sub not in sub_score or ts > sub_score[sub]:
+            sub_score[sub] = ts
+
+    # 2A. CertSpotter CT API (fast JSON)
     try:
-        rows = json.loads(txt)
+        cs_txt = http_get_text(
+            "https://api.certspotter.com/v1/issuances?domain=teletalk.com.bd&include_subdomains=true&expand=dns_names",
+            accept="application/json",
+            timeout=15,
+            retries=0,
+        )
+        cs_cnt = 0
+        if cs_txt and cs_txt.lstrip()[:1] == "[":
+            for row in json.loads(cs_txt):
+                nb = str(row.get("not_before") or "")[:10]
+                for name in row.get("dns_names") or []:
+                    sub = _extract_valid_sub_from_host(str(name))
+                    if sub:
+                        add_sub(sub, nb or "2026-01-01")
+                        cs_cnt += 1
+        if cs_cnt:
+            print(f"[OK] Layer 2A (CertSpotter): found {cs_cnt} subdomain hit(s).")
     except Exception:
-        return []
+        pass
 
-    cutoff_iso = (today_bd - datetime.timedelta(days=120)).isoformat()
-    sub_latest: Dict[str, str] = {}
+    # 2B. Wayback Machine CDX API (recently active *.teletalk.com.bd portals in last 180 days)
+    try:
+        wb_url = (
+            f"https://web.archive.org/cdx/search/cdx?url=*.teletalk.com.bd/*"
+            f"&output=json&fl=original,timestamp&collapse=urlkey&from={cutoff_wayback}&limit=450"
+        )
+        wb_txt = http_get_text(wb_url, accept="application/json", timeout=18, retries=0)
+        wb_cnt = 0
+        if wb_txt and wb_txt.lstrip()[:1] == "[":
+            rows = json.loads(wb_txt)
+            for row in rows[1:]:
+                if isinstance(row, list) and row:
+                    sub = extract_teletalk_subdomain(str(row[0]))
+                    ts_raw = str(row[1])[:8] if len(row) > 1 else ""
+                    ts_iso = f"{ts_raw[:4]}-{ts_raw[4:6]}-{ts_raw[6:8]}" if len(ts_raw) == 8 else "2026-01-01"
+                    if sub:
+                        add_sub(sub, ts_iso)
+                        wb_cnt += 1
+        if wb_cnt:
+            print(f"[OK] Layer 2B (Wayback CDX): found {wb_cnt} recent portal hit(s).")
+    except Exception:
+        pass
 
-    for row in rows:
-        if not isinstance(row, dict):
-            continue
-        nb = str(row.get("not_before") or row.get("entry_timestamp") or "")[:10]
-        if nb and re.fullmatch(r"\d{4}-\d{2}-\d{2}", nb) and nb < cutoff_iso:
-            continue
-        names_blob = f"{row.get('common_name') or ''}\n{row.get('name_value') or ''}"
-        for raw_name in names_blob.splitlines():
-            host = raw_name.strip().lower().lstrip("*.")
-            if not host.endswith(".teletalk.com.bd"):
-                continue
-            sub = host[: -len(".teletalk.com.bd")]
-            if "." in sub or not sub or sub in IGNORED_SUBDOMAINS:
-                continue
-            if not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,30}", sub):
-                continue
-            if sub not in sub_latest or nb > sub_latest[sub]:
-                sub_latest[sub] = nb
+    # 2C. HackerTarget Hostsearch (fast plain-text DNS index)
+    try:
+        ht_txt = http_get_text(
+            "https://api.hackertarget.com/hostsearch/?q=teletalk.com.bd",
+            accept="text/plain",
+            timeout=14,
+            retries=0,
+        )
+        ht_cnt = 0
+        if ht_txt and "error" not in ht_txt[:120].lower() and "api count exceeded" not in ht_txt[:120].lower():
+            for line in ht_txt.splitlines():
+                host = line.split(",")[0].strip()
+                sub = _extract_valid_sub_from_host(host)
+                if sub:
+                    add_sub(sub, "2025-12-01")
+                    ht_cnt += 1
+        if ht_cnt:
+            print(f"[OK] Layer 2C (HackerTarget): found {ht_cnt} *.teletalk.com.bd subdomain(s).")
+    except Exception:
+        pass
 
-    ordered = sorted(sub_latest.keys(), key=lambda s: sub_latest[s], reverse=True)[:MAX_CRTSH_SUBS]
-    print(f"[OK] Layer 2 (crt.sh): Discovered {len(ordered)} recently certified *.teletalk.com.bd subdomain(s).")
+    # 2D. crt.sh CT log (best-effort bonus)
+    if len(sub_score) < 40:
+        try:
+            crt_txt = http_get_text("https://crt.sh/?q=%25.teletalk.com.bd&output=json", accept="application/json", timeout=16, retries=0)
+            crt_cnt = 0
+            if crt_txt and crt_txt.lstrip()[:1] == "[":
+                for row in json.loads(crt_txt):
+                    if not isinstance(row, dict):
+                        continue
+                    nb = str(row.get("not_before") or row.get("entry_timestamp") or "")[:10]
+                    if nb and re.fullmatch(r"\d{4}-\d{2}-\d{2}", nb) and nb < cutoff_120:
+                        continue
+                    names_blob = f"{row.get('common_name') or ''}\n{row.get('name_value') or ''}"
+                    for raw_name in names_blob.splitlines():
+                        sub = _extract_valid_sub_from_host(raw_name)
+                        if sub:
+                            add_sub(sub, nb or "2026-01-01")
+                            crt_cnt += 1
+            if crt_cnt:
+                print(f"[OK] Layer 2D (crt.sh): found {crt_cnt} recent cert hit(s).")
+        except Exception:
+            pass
+
+    ordered = sorted(sub_score.keys(), key=lambda s: sub_score[s], reverse=True)[:MAX_DISCOVERED_SUBS]
+    print(f"[INFO] Layer 2 total unique discovered *.teletalk.com.bd subdomains: {len(ordered)}")
     return ordered
 
 
@@ -1378,7 +1534,7 @@ def main() -> int:
     now_bd = datetime.datetime.now(BD_TZ)
     today_bd = now_bd.date()
     today_iso = today_bd.isoformat()
-    print(f"[INFO] Starting AbedonSathi Playwright + crt.sh Circular Sync (v5) at {now_bd.isoformat()}")
+    print(f"[INFO] Starting AbedonSathi Playwright + Multi-Index Circular Sync (v6) at {now_bd.isoformat()}")
 
     existing_raw = load_json_safe(OUTPUT_PATH)
     existing = existing_raw if isinstance(existing_raw, dict) else {}
@@ -1395,7 +1551,7 @@ def main() -> int:
     print(f"[INFO] Layer 1 (AllJobs) total candidates: {len(raw_alljobs)}")
 
     # Layer 2: Public crt.sh Certificate Transparency discovery for recent *.teletalk.com.bd portals
-    crtsh_subs = discover_subdomains_from_crtsh(today_bd)
+    crtsh_subs = discover_subdomains_multi_source(today_bd)
 
     # Layer 3: Parallel Deep Verification of AllJobs + crt.sh + Existing + Watchlist subdomains
     discovered_subs: Set[str] = set(crtsh_subs) | set(WATCHLIST_SUBDOMAINS)
@@ -1452,6 +1608,8 @@ def main() -> int:
         if rec.get("code") == "ALLJOBS":
             records_by_key["code:ALLJOBS"] = dict(ALLJOBS_PINNED_RECORD)
             return
+        if is_blocked_non_circular_url(str(rec.get("url", ""))) and not rec.get("pinned"):
+            return
         dl = parse_iso_date(rec.get("deadline", ""))
         if dl and is_expired(dl, today_bd):
             return
@@ -1486,7 +1644,7 @@ def main() -> int:
         if not isinstance(old_c, dict) or str(old_c.get("code", "")).upper() == "ALLJOBS":
             continue
         old_url = normalize_url(str(old_c.get("url", "")))
-        if not old_url:
+        if not old_url or is_blocked_non_circular_url(old_url):
             continue
         old_dl = parse_iso_date(old_c.get("deadline", ""))
         if old_dl and is_expired(old_dl, today_bd):
