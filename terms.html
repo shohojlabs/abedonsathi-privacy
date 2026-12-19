@@ -3,241 +3,789 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Terms &amp; Conditions and Disclaimer — AbedonSathi (Shohoj Labs)</title>
-  <meta name="description" content="Terms of Use, Non-Government Disclaimer, and Limitation of Liability for AbedonSathi by Shohoj Labs." />
   <meta name="theme-color" content="#155E75" />
+  <meta name="description" content="Official Terms &amp; Conditions, Non-Government Disclaimer, and Limitation of Liability for AbedonSathi (com.abedonsathi.app) by Shohoj Labs." />
+  <meta name="robots" content="index, follow" />
+  <title>Terms &amp; Disclaimer — AbedonSathi | Shohoj Labs</title>
+  <link rel="icon" type="image/png" href="data:image/png;base64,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" />
   <style>
     :root {
       --brand: #155E75;
       --brand-deep: #0E4A5E;
       --brand-soft: #E6F2F5;
-      --warn-bg: #FFFBEB;
-      --warn-border: #FDE68A;
-      --warn-text: #92400E;
-      --bg: #F1F6F9;
+      --brand-border: rgba(21, 94, 117, 0.14);
+      --canvas: #F1F6F9;
       --card: #FFFFFF;
       --text: #172B34;
-      --muted: #475569;
-      --border: #D5E8ED;
+      --text-muted: #475569;
+      --text-subtle: #64748B;
+      --ok-bg: #DCFCE7;
+      --ok-text: #166534;
+      --warn-bg: #FEF3C7;
+      --warn-border: #F59E0B;
+      --warn-text: #92400E;
+      --shadow: 0 2px 10px rgba(14, 74, 94, 0.06), 0 10px 26px -8px rgba(14, 74, 94, 0.08);
+      --radius: 18px;
     }
+
     @media (prefers-color-scheme: dark) {
       :root {
         --brand: #67D4E4;
-        --brand-deep: #80C5D5;
-        --brand-soft: rgba(103, 212, 228, 0.14);
-        --warn-bg: rgba(120, 53, 15, 0.28);
-        --warn-border: rgba(251, 191, 36, 0.35);
-        --warn-text: #FCD34D;
-        --bg: #081318;
-        --card: #102028;
+        --brand-deep: #38BDF8;
+        --brand-soft: rgba(103, 212, 228, 0.13);
+        --brand-border: rgba(128, 197, 213, 0.18);
+        --canvas: #081318;
+        --card: #0F1F27;
         --text: #F1F5F9;
-        --muted: #A9BBC3;
-        --border: #243A43;
+        --text-muted: #CBD5E1;
+        --text-subtle: #94A3B8;
+        --ok-bg: rgba(34, 197, 94, 0.16);
+        --ok-text: #86EFAC;
+        --warn-bg: rgba(245, 158, 11, 0.14);
+        --warn-border: rgba(251, 191, 36, 0.45);
+        --warn-text: #FDE68A;
+        --shadow: 0 4px 18px rgba(0, 0, 0, 0.38);
       }
     }
-    * { box-sizing: border-box; }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; line-height: 1.65; -webkit-text-size-adjust: 100%; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Bengali", sans-serif;
-      background: var(--bg);
+      background-color: var(--canvas);
       color: var(--text);
-      line-height: 1.65;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hind Siliguri", "Noto Sans Bengali", "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
-    header {
-      background: linear-gradient(155deg, #176B82 0%, #155E75 55%, #0E4759 100%);
+
+    /* Top Hero Header */
+    .hero {
+      background: linear-gradient(180deg, #155E75 0%, #104E63 100%);
       color: #FFFFFF;
-      padding: 28px 16px 34px;
+      padding: 36px 20px 56px;
     }
-    .wrap { max-width: 820px; margin: 0 auto; }
-    .top-row {
+    .hero-inner {
+      max-width: 880px;
+      margin: 0 auto;
+    }
+    .hero-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 16px;
       flex-wrap: wrap;
+      margin-bottom: 22px;
     }
-    h1 { margin: 0; font-size: 24px; line-height: 1.3; }
-    .meta { margin: 6px 0 0; font-size: 13.5px; color: #D5EAF0; }
-    .lang-switch {
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .logo-tile {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .logo-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .brand-meta {
+      font-size: 13px;
+      color: rgba(224, 242, 247, 0.88);
+      letter-spacing: 0.02em;
+    }
+    .hero h1 {
+      margin: 2px 0 0;
+      font-size: clamp(22px, 4vw, 30px);
+      line-height: 1.25;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .lang-toggle {
       display: inline-flex;
-      background: rgba(255, 255, 255, 0.16);
-      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
       padding: 4px;
       gap: 4px;
     }
     .lang-btn {
       border: 0;
       background: transparent;
-      color: #E2F3F7;
+      color: rgba(255, 255, 255, 0.88);
       font-size: 13.5px;
       font-weight: 600;
       padding: 7px 14px;
-      border-radius: 9px;
+      border-radius: 999px;
       cursor: pointer;
+      transition: background-color 0.18s ease, color 0.18s ease;
     }
     .lang-btn.active {
       background: #FFFFFF;
-      color: #104C62;
+      color: #104E63;
     }
-    main {
-      max-width: 820px;
-      margin: -18px auto 40px;
-      padding: 0 14px;
+    .meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
     }
-    .card {
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.20);
+      color: #F0F9FF;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 999px;
+      text-decoration: none;
+    }
+    a.meta-pill:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 880px;
+      margin: -30px auto 56px;
+      padding: 0 16px;
+    }
+
+    /* Summary Grid */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 720px) {
+      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .summary-card {
       background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 22px 20px;
-      box-shadow: 0 4px 18px rgba(14, 74, 94, 0.08);
+      border: 1px solid var(--brand-border);
+      border-radius: 16px;
+      padding: 15px 14px;
+      box-shadow: var(--shadow);
     }
-    .notice-box {
+    .summary-badge {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      margin-bottom: 8px;
+    }
+    .summary-badge.badge-warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+    .summary-card h3 {
+      margin: 0 0 4px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .summary-card p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* Disclaimer Banner */
+    .disclaimer-box {
       background: var(--warn-bg);
       border: 1px solid var(--warn-border);
-      color: var(--warn-text);
+      border-left: 5px solid var(--warn-border);
       border-radius: 14px;
-      padding: 14px 16px;
+      padding: 16px 18px;
+      margin-bottom: 20px;
+      color: var(--warn-text);
+    }
+    .disclaimer-box h2 {
+      margin: 0 0 6px;
+      font-size: 15.5px;
+      font-weight: 800;
+    }
+    .disclaimer-box p {
+      margin: 0;
+      font-size: 13.8px;
+      line-height: 1.6;
+    }
+
+    /* Table of Contents */
+    .toc-card {
+      background: var(--card);
+      border: 1px solid var(--brand-border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+    }
+    .toc-title {
+      margin: 0 0 12px;
+      font-size: 14px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--brand);
+    }
+    .toc-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .toc-links a {
+      display: inline-block;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--brand);
+      background: var(--brand-soft);
+      border: 1px solid var(--brand-border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      transition: opacity 0.15s ease;
+    }
+    .toc-links a:hover { opacity: 0.82; }
+
+    /* Policy Section Cards */
+    .section-card {
+      background: var(--card);
+      border: 1px solid var(--brand-border);
+      border-radius: var(--radius);
+      padding: 24px 24px 22px;
       margin-bottom: 18px;
-      font-size: 14.5px;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 18px;
     }
-    h2 {
-      font-size: 17.5px;
-      color: var(--brand-deep);
-      margin: 22px 0 8px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
+    @media (max-width: 600px) {
+      .section-card { padding: 18px 16px; }
     }
-    h2:first-of-type { border-top: 0; padding-top: 0; margin-top: 8px; }
-    p { margin: 0 0 10px; font-size: 15px; color: var(--text); }
-    ul { margin: 0 0 12px; padding-left: 20px; font-size: 15px; }
-    li { margin-bottom: 6px; }
-    a { color: var(--brand); font-weight: 600; text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    .footer {
-      margin-top: 24px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
+    .section-head {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
       gap: 10px;
-      font-size: 13.5px;
-      color: var(--muted);
+      margin-bottom: 12px;
     }
-    .hidden { display: none; }
+    .sec-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-size: 13.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .section-card h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.35;
+    }
+    .section-card p {
+      margin: 0 0 12px;
+      font-size: 14.5px;
+      color: var(--text-muted);
+    }
+    .section-card p:last-child { margin-bottom: 0; }
+    .section-card ul, .section-card ol {
+      margin: 8px 0 12px;
+      padding-left: 20px;
+      color: var(--text-muted);
+      font-size: 14.5px;
+    }
+    .section-card li { margin-bottom: 7px; }
+    .section-card li strong { color: var(--text); }
+
+    /* Data Safety Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin: 12px 0;
+      border: 1px solid var(--brand-border);
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      min-width: 540px;
+    }
+    th, td {
+      text-align: left;
+      padding: 11px 13px;
+      border-bottom: 1px solid var(--brand-border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--brand-soft);
+      color: var(--text);
+      font-weight: 700;
+    }
+    tr:last-child td { border-bottom: 0; }
+    .tag-no {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      white-space: nowrap;
+    }
+    .tag-local {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--brand-soft);
+      color: var(--brand);
+      white-space: nowrap;
+    }
+    .tag-anon {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      white-space: nowrap;
+    }
+
+    /* Official Source Pills */
+    .source-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .source-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 11px;
+      background: var(--brand-soft);
+      border: 1px solid var(--brand-border);
+      color: var(--brand);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .source-link:hover { text-decoration: underline; }
+
+    .contact-box {
+      background: var(--brand-soft);
+      border: 1px solid var(--brand-border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-top: 10px;
+      font-size: 14.5px;
+    }
+    .contact-box a, footer a {
+      color: var(--brand);
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .contact-box a:hover, footer a:hover { text-decoration: underline; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--brand-soft);
+      color: var(--brand);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    footer {
+      max-width: 880px;
+      margin: 24px auto 48px;
+      padding: 0 16px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-subtle);
+    }
+    .footer-links {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hidden { display: none !important; }
+
+    @media print {
+      .lang-toggle, .toc-card { display: none !important; }
+      .hero { background: #155E75 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .section-card, .summary-card { box-shadow: none; break-inside: avoid; }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <div class="wrap">
-      <div class="top-row">
-        <div>
-          <h1 id="pageTitle">Terms &amp; Disclaimer — AbedonSathi</h1>
-          <p class="meta" id="pageMeta">Developer: Shohoj Labs • Effective Date: December 19, 2026</p>
+
+  <!-- ==================== HERO HEADER ==================== -->
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="hero-top">
+        <div class="brand-row">
+          <div class="logo-tile">
+            <img src="data:image/png;base64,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" alt="AbedonSathi Logo" />
+          </div>
+          <div>
+            <div class="brand-meta">Shohoj Labs • Android Application</div>
+            <h1 id="heroTitle">AbedonSathi — Terms &amp; Disclaimer</h1>
+          </div>
         </div>
-        <div class="lang-switch" role="group" aria-label="Language">
-          <button type="button" id="btnEn" class="lang-btn active" onclick="setLang('en')">English</button>
-          <button type="button" id="btnBn" class="lang-btn" onclick="setLang('bn')">বাংলা</button>
+        <div class="lang-toggle" role="group" aria-label="Language Switcher">
+          <button type="button" id="btnLangEn" class="lang-btn active" onclick="setTermsLang('en')">English</button>
+          <button type="button" id="btnLangBn" class="lang-btn" onclick="setTermsLang('bn')">বাংলা</button>
         </div>
+      </div>
+
+      <div class="meta-pills">
+        <span class="meta-pill">Package: com.abedonsathi.app</span>
+        <span class="meta-pill">Version: 3.4.0</span>
+        <span class="meta-pill" id="effectiveDatePill">Effective Date: December 19, 2026</span>
+        <span class="meta-pill">Developer: Shohoj Labs</span>
+        <a class="meta-pill" id="heroCrossLink" href="./privacy-policy.html">Privacy Policy ↗</a>
       </div>
     </div>
   </header>
 
-  <main>
-    <div class="card">
-      <!-- ==================== ENGLISH VERSION ==================== -->
-      <article id="contentEn">
-        <div class="notice-box">
-          <strong>Important Notice:</strong> By installing or using <strong>AbedonSathi</strong>, you agree to these Terms &amp; Conditions. Auto-fill, photo/signature resizing, age calculation, and circular alerts are provided solely as personal convenience aids. <strong>You are solely responsible for verifying every single detail before submitting any job application.</strong>
-        </div>
+  <!-- ==================== ENGLISH VERSION ==================== -->
+  <main id="termsEn" class="container">
 
-        <h2>1. Non-Government Entity Disclaimer</h2>
-        <p>AbedonSathi is an independent utility application built by <strong>Shohoj Labs</strong>. It is <strong>not</strong> an official app of the Government of Bangladesh, Teletalk Bangladesh Limited, BPSC, or any ministry or department. Official recruitment notices and application portals belong solely to their respective organizations (e.g., <code>*.teletalk.com.bd</code> and <code>*.gov.bd</code>).</p>
-
-        <h2>2. Auto-Fill Accuracy &amp; User Verification Responsibility</h2>
-        <p>The Auto-Fill feature populates supported form fields using the profile data you entered locally on your device. Because third-party recruitment portals may modify field names, dropdowns, quotas, or validation rules without notice:</p>
-        <ul>
-          <li>You <strong>must manually inspect and verify</strong> every filled field, dropdown selection, address, academic record, photo, and signature prior to clicking Submit.</li>
-          <li>AbedonSathi does not bypass CAPTCHAs and never submits any application automatically on your behalf.</li>
-          <li><strong>No Liability for Application Errors:</strong> Neither AbedonSathi nor Shohoj Labs shall be held liable for incorrect entries, skipped fields, missed opportunities, disqualification, or rejected applications resulting from reliance on Auto-Fill.</li>
-        </ul>
-
-        <h2>3. Circulars, Deadlines &amp; Age Eligibility Calculator</h2>
-        <p>Job circular summaries, vacancy counts, start dates, and deadlines are aggregated automatically from public sources (such as <code>alljobs.teletalk.com.bd</code>) for informational convenience. Technical delays, source changes, or corrigenda may occur. You must always confirm eligibility criteria, age limits, fees, and final deadlines directly from the official recruitment circular (PDF) published by the recruiting authority.</p>
-
-        <h2>4. 16222 SMS Guide &amp; Application Fees</h2>
-        <p>AbedonSathi does not collect, process, or intermediate any payment or application fee. The 16222 SMS helper merely formats sample SMS text for your convenience. Shohoj Labs is not responsible for failed SMS delivery, incorrect company codes, missed 72-hour payment windows, network issues, or mobile balance deductions.</p>
-
-        <h2>5. Photo &amp; Signature Resizer (Including Offline AI Studio)</h2>
-        <p>Before uploading any resized or offline AI-processed photo (300×300 px) or signature (300×80 px), you are responsible for checking image clarity, background compliance, file size, and visual accuracy against the target circular's instructions.</p>
-
-        <h2>6. Local Data Storage, Backups &amp; Forgotten PIN</h2>
-        <p>Because AbedonSathi keeps your personal vault strictly on your device and does not maintain cloud copies, Shohoj Labs cannot recover lost data caused by device loss, damage, app uninstallation, clearing app storage, or forgetting your 6-digit PIN without an exported backup.</p>
-
-        <h2>7. "As-Is" Service &amp; Limitation of Liability</h2>
-        <p>AbedonSathi is provided on an <strong>"AS IS"</strong> and <strong>"AS AVAILABLE"</strong> basis without warranties of any kind, express or implied. To the maximum extent permitted by applicable law, <strong>Shohoj Labs</strong> and its developers shall not be liable for any direct, indirect, incidental, consequential, or special damages — including loss of employment opportunity, application errors, fee loss, or third-party portal downtime — arising out of or related to your use of the app.</p>
-
-        <h2>8. Updates &amp; Contact</h2>
-        <p>Shohoj Labs may update these Terms from time to time as features evolve. Continued use of the app after updates constitutes acceptance of the revised Terms. For questions or support, email <a href="mailto:support.shohojlabs@gmail.com">support.shohojlabs@gmail.com</a>.</p>
-      </article>
-
-      <!-- ==================== BANGLA VERSION ==================== -->
-      <article id="contentBn" class="hidden" lang="bn">
-        <div class="notice-box">
-          <strong>গুরুত্বপূর্ণ ঘোষণা:</strong> <strong>AbedonSathi</strong> অ্যাপটি ইনস্টল বা ব্যবহার করার মাধ্যমে আপনি নিচের শর্তাবলি ও ডিসক্লেইমার মেনে নিচ্ছেন। অটো-ফিল, ছবি/স্বাক্ষর রিসাইজার, বয়স ক্যালকুলেটর ও সার্কুলার তালিকা কেবল ব্যক্তিগত সহায়ক টুল। <strong>যেকোনো চাকরির আবেদন চূড়ান্তভাবে সাবমিট করার আগে প্রতিটি তথ্য নিজ দায়িত্বে যাচাই করা বাধ্যতামূলক।</strong>
-        </div>
-
-        <h2>১. অ-সরকারি পরিচয় (ডিসক্লেইমার)</h2>
-        <p>AbedonSathi হলো <strong>Shohoj Labs</strong> নির্মিত একটি স্বাধীন ব্যক্তিগত সহায়ক অ্যাপ। এটি বাংলাদেশ সরকার, টেলিটক বাংলাদেশ লিমিটেড, পিএসসি বা কোনো সরকারি মন্ত্রণালয়/অধিদপ্তরের অফিশিয়াল অ্যাপ নয়। মূল নিয়োগ বিজ্ঞপ্তি ও আবেদন পোর্টাল সংশ্লিষ্ট প্রতিষ্ঠানের (<code>*.teletalk.com.bd</code> ও <code>*.gov.bd</code>) অধীন।</p>
-
-        <h2>২. অটো-ফিলের নির্ভুলতা ও ব্যবহারকারীর দায়িত্ব</h2>
-        <p>অটো-ফিল ফিচারটি আপনার নিজের ফোনে সেভ করা প্রোফাইলের তথ্য ব্যবহার করে সাপোর্টেড টেলিটক ফর্মের ঘর পূরণে সাহায্য করে। তবে যেকোনো সময় ওয়েবসাইটের ফর্মের কাঠামো, ড্রপডাউন বা নিয়ম পরিবর্তিত হতে পারে:</p>
-        <ul>
-          <li>চূড়ান্ত <strong>Submit</strong> বাটনে ক্লিক করার আগে প্রতিটি ঘর, ড্রপডাউন, ঠিকানা, শিক্ষাগত তথ্য, ছবি ও স্বাক্ষর নিজ চোখে যাচাই করা ব্যবহারকারীর একান্ত দায়িত্ব।</li>
-          <li>অ্যাপটি কখনোই ক্যাপচা (CAPTCHA) বাইপাস করে না এবং ব্যবহারকারীর অনুমতি ছাড়া নিজে থেকে ফর্ম সাবমিট করে না।</li>
-          <li><strong>ভুল আবেদনের দায়ভার মুক্তি:</strong> অটো-ফিল ব্যবহারের ফলে কোনো তথ্য ভুল বসা, বাদ পড়া, আবেদন অসম্পূর্ণ থাকা বা আবেদন বাতিল হওয়ার জন্য AbedonSathi বা Shohoj Labs কোনোভাবেই দায়ী থাকবে না।</li>
-        </ul>
-
-        <h2>৩. সার্কুলার, ডেডলাইন ও বয়স ক্যালকুলেটর</h2>
-        <p>চলমান সার্কুলারের তালিকা, পদসংখ্যা ও শেষ তারিখ পাবলিক সোর্স (যেমন <code>alljobs.teletalk.com.bd</code>) থেকে স্বয়ংক্রিয়ভাবে সংগৃহীত হয়; এতে প্রযুক্তিগত বিলম্ব বা সংশোধনী থাকতে পারে। আবেদনের আগে সংশ্লিষ্ট প্রতিষ্ঠানের মূল নিয়োগ বিজ্ঞপ্তি (PDF) থেকে বয়সসীমা, যোগ্যতা, কোটা ও শেষ তারিখ যাচাই করে নেওয়া ব্যবহারকারীর দায়িত্ব।</p>
-
-        <h2>৪. 16222 SMS গাইড ও আবেদন ফি</h2>
-        <p>AbedonSathi কোনো টাকা বা আবেদন ফি গ্রহণ করে না। 16222 SMS গাইড কেবল নমুনা ফরম্যাট দেখিয়ে সহায়তা করে। SMS পাঠানো ব্যর্থ হওয়া, ভুল কোম্পানি কোড, ৭২ ঘণ্টার সময়সীমা অতিক্রম হওয়া, নেটওয়ার্ক সমস্যা বা মোবাইল ব্যালেন্স কাটার বিষয়ে Shohoj Labs-এর কোনো দায়বদ্ধতা নেই।</p>
-
-        <h2>৫. ছবি ও স্বাক্ষর প্রসেসিং (অফলাইন AI স্টুডিওসহ)</h2>
-        <p>রিসাইজার বা অফলাইন AI দিয়ে প্রস্তুতকৃত ৩০০×৩০০ ছবি ও ৩০০×৮০ স্বাক্ষর সংশ্লিষ্ট নিয়োগ বিজ্ঞপ্তির শর্ত, মাপ ও মানদণ্ডের সাথে সামঞ্জস্যপূর্ণ কি না, তা আপলোডের আগে ব্যবহারকারীকেই নিশ্চিত করতে হবে।</p>
-
-        <h2>৬. লোকাল ডেটা সংরক্ষণ, ব্যাকআপ ও PIN ভুলে যাওয়া</h2>
-        <p>আপনার সব ব্যক্তিগত তথ্য শুধুমাত্র আপনার ডিভাইসেই সংরক্ষিত থাকে এবং আমাদের কোনো ক্লাউড কপি নেই। তাই ফোন হারানো/নষ্ট হওয়া, অ্যাপ আনইনস্টল করা, স্টোরেজ ক্লিয়ার করা বা ব্যাকআপ ছাড়া ৬ ডিজিটের PIN ভুলে গেলে ডেটা পুনরুদ্ধার সম্ভব নয়—এর দায় Shohoj Labs বহন করবে না।</p>
-
-        <h2>৭. "যেমন আছে (As-Is)" সেবা ও দায়বদ্ধতার সীমা</h2>
-        <p>AbedonSathi অ্যাপটি কোনো প্রকার প্রত্যক্ষ বা পরোক্ষ গ্যারান্টি ছাড়া <strong>"যেমন আছে (As-Is)"</strong> ভিত্তিতে প্রদান করা হয়। প্রযোজ্য আইনের সর্বোচ্চ সীমা অনুযায়ী, অ্যাপ ব্যবহারের ফলে সৃষ্ট কোনো প্রত্যক্ষ বা পরোক্ষ ক্ষতি—যেমন চাকরির সুযোগ হারানো, আবেদনে ভুল-ত্রুটি, আর্থিক ক্ষতি বা তৃতীয় পক্ষের পোর্টাল (<code>*.teletalk.com.bd</code>) ডাউন থাকা—এর জন্য <strong>Shohoj Labs</strong> বা এর ডেভেলপাররা কোনোভাবেই দায়ী থাকবেন না।</p>
-
-        <h2>৮. শর্তাবলি পরিবর্তন ও যোগাযোগ</h2>
-        <p>প্রয়োজন অনুযায়ী Shohoj Labs যেকোনো সময় এই শর্তাবলি হালনাগাদ করতে পারে। আপডেটের পর অ্যাপ ব্যবহার অব্যাহত রাখা সংশোধিত শর্তাবলির প্রতি সম্মতি হিসেবে গণ্য হবে। যেকোনো প্রশ্ন বা সাপোর্টের জন্য ইমেইল করুন: <a href="mailto:support.shohojlabs@gmail.com">support.shohojlabs@gmail.com</a>।</p>
-      </article>
-
-      <div class="footer">
-        <span>© 2026 Shohoj Labs — AbedonSathi</span>
-        <a href="./privacy-policy.html" id="privacyLinkFooter">← Privacy Policy</a>
+    <!-- At-a-Glance Terms Highlights -->
+    <div class="summary-grid" aria-label="Terms Summary">
+      <div class="summary-card">
+        <span class="summary-badge badge-warn">Verify Before Submit</span>
+        <h3>User Responsibility</h3>
+        <p>Auto-fill is an aid only. You must review every field, photo &amp; signature before final submission.</p>
+      </div>
+      <div class="summary-card">
+        <span class="summary-badge">Non-Government</span>
+        <h3>Independent Utility</h3>
+        <p>Built by Shohoj Labs — not affiliated with Teletalk, BPSC, or any government ministry.</p>
+      </div>
+      <div class="summary-card">
+        <span class="summary-badge">No Fee Handling</span>
+        <h3>Direct 16222 SMS</h3>
+        <p>We never collect money or fees. All payments go directly through your own mobile SIM.</p>
+      </div>
+      <div class="summary-card">
+        <span class="summary-badge badge-warn">As-Is Service</span>
+        <h3>No Application Liability</h3>
+        <p>Shohoj Labs is not liable for form errors, missed deadlines, or third-party server issues.</p>
       </div>
     </div>
+
+    <!-- Prominent Mandatory Verification & Non-Liability Banner -->
+    <div class="disclaimer-box" role="note">
+      <h2>Important Notice — Verify Every Application Before Submission</h2>
+      <p>
+        By installing or using <strong>AbedonSathi</strong>, you agree to these Terms &amp; Conditions. All features—including Form Auto-Fill, Photo &amp; Signature Resizer (Offline AI), Age Calculator, 16222 SMS Guide, and Circular Alerts—are provided strictly as personal convenience tools. <strong>You are solely responsible for checking every field, dropdown, photo, signature, eligibility rule, and deadline before submitting any job application.</strong> Neither AbedonSathi nor <strong>Shohoj Labs</strong> bears any liability for application errors, omissions, or rejection.
+      </p>
+    </div>
+
+    <!-- Table of Contents -->
+    <nav class="toc-card" aria-label="Table of Contents">
+      <p class="toc-title">Quick Navigation</p>
+      <div class="toc-links">
+        <a href="#en-t1">1. Acceptance &amp; Scope</a>
+        <a href="#en-t2">2. Non-Government Disclaimer</a>
+        <a href="#en-t3">3. Auto-Fill &amp; Verification</a>
+        <a href="#en-t4">4. Circulars &amp; Age Calculator</a>
+        <a href="#en-t5">5. 16222 SMS &amp; Fees</a>
+        <a href="#en-t6">6. Photo &amp; Signature Tools</a>
+        <a href="#en-t7">7. Local Data &amp; Forgotten PIN</a>
+        <a href="#en-t8">8. Limitation of Liability</a>
+        <a href="#en-t9">9. Updates &amp; Contact</a>
+      </div>
+    </nav>
+
+    <section id="en-t1" class="section-card">
+      <div class="section-head"><span class="sec-num">1</span><h2>Acceptance of Terms</h2></div>
+      <p>
+        These Terms &amp; Conditions govern your use of the <strong>AbedonSathi</strong> Android application (<code>com.abedonsathi.app</code>) developed by <strong>Shohoj Labs</strong>. By downloading, opening, or using any feature of the app, you confirm that you have read, understood, and accepted these Terms along with our <a href="./privacy-policy.html" style="color:var(--brand);font-weight:700;text-decoration:none;">Privacy Policy</a>. If you do not agree, please discontinue using and uninstall the application.
+      </p>
+    </section>
+
+    <section id="en-t2" class="section-card">
+      <div class="section-head"><span class="sec-num">2</span><h2>Independent Non-Government Disclaimer</h2></div>
+      <p>
+        AbedonSathi is an independent private utility developed by <strong>Shohoj Labs</strong>. It is <strong>not</strong> affiliated with, sponsored by, authorized by, or representing the Government of Bangladesh, Teletalk Bangladesh Limited, the Bangladesh Public Service Commission (BPSC), or any public recruitment authority. Official circulars, portals (<code>*.teletalk.com.bd</code> and <code>*.gov.bd</code>), and recruitment decisions belong exclusively to the respective recruiting authorities.
+      </p>
+    </section>
+
+    <section id="en-t3" class="section-card">
+      <div class="section-head"><span class="sec-num">3</span><h2>Auto-Fill Accuracy &amp; User Verification Responsibility</h2></div>
+      <p>
+        AbedonSathi's Auto-Fill feature populates supported form fields using the profile data and media you stored locally on your own device. Because external portals may update field names, dropdown menus, quotas, or validation rules at any time without notice:
+      </p>
+      <ul>
+        <li><strong>Mandatory Manual Review:</strong> You must carefully inspect and verify every text field, district/upazila selection, academic entry, 300×300 photo, and 300×80 signature before clicking the portal's Submit button.</li>
+        <li><strong>No Automated Submission or CAPTCHA Bypass:</strong> AbedonSathi never bypasses security codes/CAPTCHAs and never submits any application automatically on your behalf.</li>
+        <li><strong>No Liability for Application Errors:</strong> AbedonSathi and Shohoj Labs are not responsible or liable for incorrect entries, skipped fields, mismatched dropdowns, disqualification, or rejected applications arising from use of the Auto-Fill feature.</li>
+      </ul>
+    </section>
+
+    <section id="en-t4" class="section-card">
+      <div class="section-head"><span class="sec-num">4</span><h2>Job Circulars, Deadlines &amp; Age Calculator</h2></div>
+      <ul>
+        <li><strong>Publicly Aggregated Listings:</strong> Active circular listings, vacancy counts, start dates, and deadlines are synced automatically from public sources (such as <code>alljobs.teletalk.com.bd</code>) for convenience. Delays, source errors, or official corrigenda may occur.</li>
+        <li><strong>Verify Official Notice (PDF):</strong> Always verify age limits, quota rules, educational qualifications, fees, and final deadlines directly against the official recruitment circular (PDF) published by the recruiting authority.</li>
+        <li><strong>Age Eligibility Calculator:</strong> The built-in calculator provides a quick estimate based on dates you enter and general rules (e.g., 18–32 years); special rules for defense, police, departmental, or quota candidates must always be confirmed from the official notice.</li>
+      </ul>
+    </section>
+
+    <section id="en-t5" class="section-card">
+      <div class="section-head"><span class="sec-num">5</span><h2>16222 SMS Guide &amp; Application Fees</h2></div>
+      <p>
+        AbedonSathi never collects, holds, or processes application fees or payments. The 16222 SMS Helper merely formats sample SMS text and opens your device's default Messages app for your convenience. <strong>Shohoj Labs bears no liability</strong> for incorrect company codes, SMS delivery failures, mobile carrier charges, missed 72-hour fee deadlines, or unpaid applications.
+      </p>
+    </section>
+
+    <section id="en-t6" class="section-card">
+      <div class="section-head"><span class="sec-num">6</span><h2>Photo &amp; Signature Resizer (Including Offline AI Studio)</h2></div>
+      <p>
+        The Photo &amp; Signature Studio (including Offline AI background removal and auto face-centering) prepares images locally on your device to standard dimensions (such as 300×300 px and 300×80 px). Before uploading any processed image to a job portal, you are solely responsible for verifying photo clarity, face visibility, background compliance, file size, and signature legibility against the circular's requirements.
+      </p>
+    </section>
+
+    <section id="en-t7" class="section-card">
+      <div class="section-head"><span class="sec-num">7</span><h2>Local Vault, Backups &amp; Forgotten PIN</h2></div>
+      <p>
+        Because your personal data, documents, and credentials stay strictly on your device and Shohoj Labs does not keep cloud copies, you are responsible for keeping regular backups (<em>Tools / Settings → Export Backup</em>). Shohoj Labs cannot recover data lost due to device damage, loss, app uninstallation, clearing app storage, or forgetting your optional 6-digit PIN or encrypted backup passphrase.
+      </p>
+    </section>
+
+    <section id="en-t8" class="section-card">
+      <div class="section-head"><span class="sec-num">8</span><h2>"As-Is" Service &amp; Limitation of Liability</h2></div>
+      <p>
+        AbedonSathi is provided strictly on an <strong>"AS IS"</strong> and <strong>"AS AVAILABLE"</strong> basis without warranties of any kind, whether express or implied, including accuracy, uninterrupted availability, or fitness for a particular recruitment portal.
+      </p>
+      <p>
+        To the fullest extent permitted by applicable law, <strong>Shohoj Labs</strong> and its developers shall not be liable for any direct, indirect, incidental, special, or consequential damages—including lost employment opportunities, application mistakes, failed uploads, fee losses, data loss, or third-party portal downtime (<code>*.teletalk.com.bd</code> / <code>*.gov.bd</code>)—arising out of or connected with your use of AbedonSathi.
+      </p>
+    </section>
+
+    <section id="en-t9" class="section-card">
+      <div class="section-head"><span class="sec-num">9</span><h2>Changes to Terms &amp; Contact</h2></div>
+      <p>
+        Shohoj Labs may revise these Terms &amp; Disclaimer periodically as features or policies evolve. Continued use of AbedonSathi after an update constitutes your acceptance of the updated Terms.
+      </p>
+      <div class="contact-box">
+        <strong>Developer:</strong> Shohoj Labs<br />
+        <strong>Application:</strong> AbedonSathi (<code>com.abedonsathi.app</code>)<br />
+        <strong>Support Email:</strong> <a href="mailto:support.shohojlabs@gmail.com">support.shohojlabs@gmail.com</a><br />
+        <strong>Privacy Policy:</strong> <a href="./privacy-policy.html">Read Privacy Policy ↗</a><br />
+        <strong>Country:</strong> Bangladesh
+      </div>
+    </section>
   </main>
 
+  <!-- ==================== BANGLA VERSION (বাংলা অনুবাদ) ==================== -->
+  <main id="termsBn" class="container hidden" lang="bn">
+
+    <!-- সংক্ষিপ্ত সারাংশ -->
+    <div class="summary-grid" aria-label="শর্তাবলির সারাংশ">
+      <div class="summary-card">
+        <span class="summary-badge badge-warn">সাবমিটের আগে যাচাই</span>
+        <h3>ব্যবহারকারীর দায়িত্ব</h3>
+        <p>অটো-ফিল কেবল সহায়ক টুল। চূড়ান্ত সাবমিটের আগে প্রতিটি ঘর, ছবি ও স্বাক্ষর যাচাই করা বাধ্যতামূলক।</p>
+      </div>
+      <div class="summary-card">
+        <span class="summary-badge">অ-সরকারি অ্যাপ</span>
+        <h3>স্বাধীন ইউটিলিটি</h3>
+        <p>Shohoj Labs নির্মিত—টেলিটক, পিএসসি বা কোনো সরকারি মন্ত্রণালয়ের সাথে এর কোনো সম্পর্ক নেই।</p>
+      </div>
+      <div class="summary-card">
+        <span class="summary-badge">কোনো ফি নেয় না</span>
+        <h3>সরাসরি 16222 SMS</h3>
+        <p>অ্যাপটি কোনো টাকা বা ফি গ্রহণ করে না। সব ফি সরাসরি আপনার নিজের সিম থেকে পরিশোধ হয়।</p>
+      </div>
+      <div class="summary-card">
+        <span class="summary-badge badge-warn">As-Is সেবা</span>
+        <h3>আবেদনের দায়ভার নেই</h3>
+        <p>ফর্মে ভুল-ত্রুটি, ডেডলাইন মিস বা তৃতীয় পক্ষের সার্ভার সমস্যার জন্য Shohoj Labs দায়ী নয়।</p>
+      </div>
+    </div>
+
+    <!-- গুরুত্বপূর্ণ ঘোষণা ব্যানার -->
+    <div class="disclaimer-box" role="note">
+      <h2>গুরুত্বপূর্ণ ঘোষণা — সাবমিট করার আগে প্রতিটি আবেদন যাচাই করুন</h2>
+      <p>
+        <strong>AbedonSathi</strong> অ্যাপটি ইনস্টল বা ব্যবহার করার মাধ্যমে আপনি নিচের শর্তাবলি ও ডিসক্লেইমার মেনে নিচ্ছেন। অটো-ফিল, ছবি ও স্বাক্ষর রিসাইজার (অফলাইন AI), বয়স ক্যালকুলেটর, 16222 SMS গাইড এবং সার্কুলার তালিকা কেবল ব্যক্তিগত সহায়ক টুল হিসেবে প্রদান করা হয়। <strong>যেকোনো চাকরির আবেদন চূড়ান্তভাবে সাবমিট করার আগে প্রতিটি তথ্য, ড্রপডাউন, ছবি, স্বাক্ষর, যোগ্যতা ও শেষ তারিখ নিজ দায়িত্বে যাচাই করা বাধ্যতামূলক।</strong> কোনো আবেদনে ভুল-ত্রুটি বা আবেদন বাতিলের জন্য AbedonSathi বা <strong>Shohoj Labs</strong> কোনোভাবেই দায়ী থাকবে না।
+      </p>
+    </div>
+
+    <!-- সূচিপত্র -->
+    <nav class="toc-card" aria-label="সূচিপত্র">
+      <p class="toc-title">দ্রুত নেভিগেশন</p>
+      <div class="toc-links">
+        <a href="#bn-t1">১. শর্তাবলিতে সম্মতি</a>
+        <a href="#bn-t2">২. অ-সরকারি পরিচয়</a>
+        <a href="#bn-t3">৩. অটো-ফিল ও যাচাই</a>
+        <a href="#bn-t4">৪. সার্কুলার ও বয়স হিসাব</a>
+        <a href="#bn-t5">৫. 16222 SMS ও ফি</a>
+        <a href="#bn-t6">৬. ছবি ও স্বাক্ষর টুলস</a>
+        <a href="#bn-t7">৭. লোকাল ডেটা ও PIN</a>
+        <a href="#bn-t8">৮. দায়বদ্ধতার সীমা</a>
+        <a href="#bn-t9">৯. পরিবর্তন ও যোগাযোগ</a>
+      </div>
+    </nav>
+
+    <section id="bn-t1" class="section-card">
+      <div class="section-head"><span class="sec-num">১</span><h2>শর্তাবলিতে সম্মতি</h2></div>
+      <p>
+        এই শর্তাবলি ও ডিসক্লেইমার <strong>Shohoj Labs</strong> নির্মিত <strong>AbedonSathi</strong> Android অ্যাপ (<code>com.abedonsathi.app</code>) ব্যবহারের ক্ষেত্রে প্রযোজ্য। অ্যাপটি ডাউনলোড বা ব্যবহার করার মাধ্যমে আপনি এই শর্তাবলি এবং আমাদের <a href="./privacy-policy.html?lang=bn" style="color:var(--brand);font-weight:700;text-decoration:none;">প্রাইভেসি পলিসি</a> মেনে নিচ্ছেন। আপনি যদি এসব শর্তে একমত না হন, তবে অনুগ্রহ করে অ্যাপটি ব্যবহার বন্ধ ও আনইনস্টল করুন।
+      </p>
+    </section>
+
+    <section id="bn-t2" class="section-card">
+      <div class="section-head"><span class="sec-num">২</span><h2>স্বাধীন ও অ-সরকারি পরিচয় (ডিসক্লেইমার)</h2></div>
+      <p>
+        AbedonSathi হলো <strong>Shohoj Labs</strong>-এর তৈরি একটি স্বাধীন ব্যক্তিগত সহায়ক অ্যাপ। এটি বাংলাদেশ সরকার, টেলিটক বাংলাদেশ লিমিটেড, বাংলাদেশ সরকারি কর্ম কমিশন (BPSC) বা কোনো সরকারি মন্ত্রণালয় ও দপ্তরের <strong>অফিশিয়াল বা অনুমোদিত অ্যাপ নয়</strong>। মূল নিয়োগ বিজ্ঞপ্তি, আবেদন পোর্টাল (<code>*.teletalk.com.bd</code> ও <code>*.gov.bd</code>) এবং নিয়োগ সংক্রান্ত সকল সিদ্ধান্ত সম্পূর্ণভাবে সংশ্লিষ্ট কর্তৃপক্ষের অধীন।
+      </p>
+    </section>
+
+    <section id="bn-t3" class="section-card">
+      <div class="section-head"><span class="sec-num">৩</span><h2>অটো-ফিলের নির্ভুলতা ও ব্যবহারকারীর যাচাইয়ের দায়িত্ব</h2></div>
+      <p>
+        অটো-ফিল ফিচারটি আপনার নিজের ফোনে সেভ করা প্রোফাইলের তথ্য ও ছবি ব্যবহার করে সাপোর্টেড টেলিটক ফর্মের ঘর পূরণে সহায়তা করে। তবে তৃতীয় পক্ষের পোর্টাল যেকোনো সময় ফর্মের ফিল্ড, ড্রপডাউন, কোটা বা নিয়ম পরিবর্তন করতে পারে:
+      </p>
+      <ul>
+        <li><strong>সাবমিটের আগে বাধ্যতামূলক যাচাই:</strong> চূড়ান্ত <strong>Submit</strong> বাটনে ক্লিক করার আগে প্রতিটি টেক্সট ঘর, জেলা/উপজেলা ড্রপডাউন, শিক্ষাগত তথ্য, ৩০০×৩০০ ছবি ও ৩০০×৮০ স্বাক্ষর নিজ চোখে যাচাই করা ব্যবহারকারীর একান্ত দায়িত্ব।</li>
+        <li><strong>CAPTCHA বাইপাস বা অটো-সাবমিট নেই:</strong> অ্যাপটি কখনোই সিকিউরিটি কোড/ক্যাপচা বাইপাস করে না এবং ব্যবহারকারীর অনুমতি ছাড়া নিজে থেকে কোনো আবেদন সাবমিট করে না।</li>
+        <li><strong>ভুল আবেদনের দায়ভার মুক্তি:</strong> অটো-ফিল ব্যবহারের ফলে কোনো তথ্য ভুল বসা, বাদ পড়া, ড্রপডাউন না মেলা বা আবেদন বাতিল হওয়ার জন্য AbedonSathi বা Shohoj Labs কোনোভাবেই দায়ী থাকবে না।</li>
+      </ul>
+    </section>
+
+    <section id="bn-t4" class="section-card">
+      <div class="section-head"><span class="sec-num">৪</span><h2>সার্কুলার তালিকা, ডেডলাইন ও বয়স ক্যালকুলেটর</h2></div>
+      <ul>
+        <li><strong>স্বয়ংক্রিয় পাবলিক তালিকা:</strong> চলমান সার্কুলারের তালিকা, পদসংখ্যা ও শেষ তারিখ পাবলিক সোর্স (যেমন <code>alljobs.teletalk.com.bd</code>) থেকে সুবিধার জন্য স্বয়ংক্রিয়ভাবে সংগৃহীত হয়। এতে প্রযুক্তিগত বিলম্ব, উৎসগত ত্রুটি বা সংশোধনী থাকতে পারে।</li>
+        <li><strong>মূল বিজ্ঞপ্তি (PDF) যাচাই:</strong> আবেদনের আগে সংশ্লিষ্ট প্রতিষ্ঠানের মূল নিয়োগ বিজ্ঞপ্তি (PDF) থেকে বয়সসীমা, শিক্ষাগত যোগ্যতা, কোটা, ফি ও শেষ তারিখ নিশ্চিত হয়ে নেওয়া ব্যবহারকারীর দায়িত্ব।</li>
+        <li><strong>বয়স ক্যালকুলেটর:</strong> এটি আপনার দেওয়া তারিখ ও সাধারণ নিয়ম (১৮–৩২ বছর) অনুযায়ী আনুমানিক হিসাব দেয়; প্রতিরক্ষা, পুলিশ, বিভাগীয় বা বিশেষ কোটার ক্ষেত্রে সর্বদা মূল সার্কুলারের শর্ত অনুসরণ করতে হবে।</li>
+      </ul>
+    </section>
+
+    <section id="bn-t5" class="section-card">
+      <div class="section-head"><span class="sec-num">৫</span><h2>16222 SMS গাইড ও আবেদন ফি</h2></div>
+      <p>
+        AbedonSathi কোনো টাকা বা আবেদন ফি গ্রহণ বা প্রক্রিয়াজাত করে না। 16222 SMS গাইড কেবল নমুনা ফরম্যাট তৈরি করে আপনার ফোনের মেসেজ অ্যাপ খুলে দেয়। ভুল কোম্পানি কোড, SMS পাঠানো ব্যর্থ হওয়া, মোবাইল ব্যালেন্স কাটা, ৭২ ঘণ্টার সময়সীমা পার হওয়া বা ফি জমা না হওয়ার বিষয়ে <strong>Shohoj Labs-এর কোনো দায়বদ্ধতা নেই</strong>।
+      </p>
+    </section>
+
+    <section id="bn-t6" class="section-card">
+      <div class="section-head"><span class="sec-num">৬</span><h2>ছবি ও স্বাক্ষর রিসাইজার (অফলাইন AI স্টুডিওসহ)</h2></div>
+      <p>
+        ছবি ও স্বাক্ষর রিসাইজার (অফলাইন AI ব্যাকগ্রাউন্ড রিমুভার ও ফেস-সেন্টারিংসহ) আপনার ফোনের ভেতরেই ৩০০×৩০০ এবং ৩০০×৮০ পিক্সেলে ছবি প্রস্তুত করে। পোর্টালে আপলোড করার আগে ছবির স্পষ্টতা, মুখের অবস্থান, ব্যাকগ্রাউন্ড, ফাইল সাইজ ও স্বাক্ষর সংশ্লিষ্ট সার্কুলারের শর্ত অনুযায়ী ঠিক আছে কি না, তা নিশ্চিত করা ব্যবহারকারীর দায়িত্ব।
+      </p>
+    </section>
+
+    <section id="bn-t7" class="section-card">
+      <div class="section-head"><span class="sec-num">৭</span><h2>লোকাল ভল্ট, ব্যাকআপ ও PIN ভুলে যাওয়া</h2></div>
+      <p>
+        যেহেতু আপনার সব ব্যক্তিগত তথ্য ও ডকুমেন্ট শুধু আপনার ডিভাইসেই থাকে এবং Shohoj Labs-এর কাছে কোনো ক্লাউড কপি নেই, তাই নিয়মিত ব্যাকআপ (<em>টুলস / সেটিংস → ব্যাকআপ এক্সপোর্ট</em>) সংরক্ষণ করা আপনার দায়িত্ব। ফোন হারানো বা নষ্ট হওয়া, অ্যাপ আনইনস্টল করা, স্টোরেজ ক্লিয়ার করা অথবা ব্যাকআপ ছাড়া ৬ ডিজিটের PIN বা ব্যাকআপ পাসওয়ার্ড ভুলে গেলে ডেটা পুনরুদ্ধার সম্ভব নয়—এর দায় Shohoj Labs বহন করবে না।
+      </p>
+    </section>
+
+    <section id="bn-t8" class="section-card">
+      <div class="section-head"><span class="sec-num">৮</span><h2>"যেমন আছে (As-Is)" সেবা ও দায়বদ্ধতার সীমা</h2></div>
+      <p>
+        AbedonSathi অ্যাপটি কোনো প্রকার প্রত্যক্ষ বা পরোক্ষ গ্যারান্টি ছাড়া সম্পূর্ণ <strong>"যেমন আছে (As-Is)"</strong> ও <strong>"যতটুকু প্রাপ্য (As-Available)"</strong> ভিত্তিতে প্রদান করা হয়।
+      </p>
+      <p>
+        প্রযোজ্য আইনের সর্বোচ্চ সীমা অনুযায়ী, অ্যাপ ব্যবহারের ফলে সৃষ্ট কোনো প্রত্যক্ষ, পরোক্ষ বা আনুষঙ্গিক ক্ষতি—যেমন চাকরির সুযোগ হারানো, আবেদনে ভুল-ত্রুটি, আপলোড ব্যর্থতা, আর্থিক ক্ষতি, ডেটা হারানো বা তৃতীয় পক্ষের পোর্টাল (<code>*.teletalk.com.bd</code> / <code>*.gov.bd</code>) ডাউন থাকা—এর জন্য <strong>Shohoj Labs</strong> বা এর ডেভেলপাররা কোনোভাবেই দায়ী থাকবেন না।
+      </p>
+    </section>
+
+    <section id="bn-t9" class="section-card">
+      <div class="section-head"><span class="sec-num">৯</span><h2>শর্তাবলি পরিবর্তন ও যোগাযোগ</h2></div>
+      <p>
+        নতুন ফিচার বা নীতিমালা অনুযায়ী Shohoj Labs যেকোনো সময় এই শর্তাবলি ও ডিসক্লেইমার হালনাগাদ করতে পারে। আপডেটের পর অ্যাপ ব্যবহার অব্যাহত রাখা সংশোধিত শর্তাবলির প্রতি আপনার সম্মতি হিসেবে গণ্য হবে।
+      </p>
+      <div class="contact-box">
+        <strong>ডেভেলপার:</strong> Shohoj Labs<br />
+        <strong>অ্যাপের নাম:</strong> AbedonSathi (<code>com.abedonsathi.app</code>)<br />
+        <strong>সাপোর্ট ইমেইল:</strong> <a href="mailto:support.shohojlabs@gmail.com">support.shohojlabs@gmail.com</a><br />
+        <strong>প্রাইভেসি পলিসি:</strong> <a href="./privacy-policy.html?lang=bn">প্রাইভেসি পলিসি পড়ুন ↗</a><br />
+        <strong>দেশ:</strong> বাংলাদেশ
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Shohoj Labs. All rights reserved. • AbedonSathi (com.abedonsathi.app)</p>
+    <div class="footer-links">
+      <a href="./privacy-policy.html" id="footerCrossLink">← Privacy Policy</a>
+      <span>•</span>
+      <a href="mailto:support.shohojlabs@gmail.com">support.shohojlabs@gmail.com</a>
+    </div>
+  </footer>
+
   <script>
-    function setLang(lang) {
-      var isBn = lang === 'bn';
-      document.documentElement.lang = isBn ? 'bn' : 'en';
-      document.getElementById('contentEn').classList.toggle('hidden', isBn);
-      document.getElementById('contentBn').classList.toggle('hidden', !isBn);
-      document.getElementById('btnEn').classList.toggle('active', !isBn);
-      document.getElementById('btnBn').classList.toggle('active', isBn);
-      document.getElementById('pageTitle').textContent = isBn ? 'শর্তাবলি ও ডিসক্লেইমার — AbedonSathi' : 'Terms & Disclaimer — AbedonSathi';
-      document.getElementById('pageMeta').textContent = isBn ? 'ডেভেলপার: Shohoj Labs • কার্যকর তারিখ: ১৯ ডিসেম্বর ২০২৬' : 'Developer: Shohoj Labs • Effective Date: December 19, 2026';
-      document.getElementById('privacyLinkFooter').textContent = isBn ? '← প্রাইভেসি পলিসি' : '← Privacy Policy';
-    }
-    if (location.search.indexOf('lang=bn') !== -1) setLang('bn');
+    (function () {
+      function setTermsLang(lang) {
+        var isBn = (lang === 'bn');
+        document.documentElement.lang = isBn ? 'bn' : 'en';
+        document.getElementById('termsEn').classList.toggle('hidden', isBn);
+        document.getElementById('termsBn').classList.toggle('hidden', !isBn);
+        document.getElementById('btnLangEn').classList.toggle('active', !isBn);
+        document.getElementById('btnLangBn').classList.toggle('active', isBn);
+        document.getElementById('heroTitle').textContent = isBn
+          ? 'AbedonSathi — শর্তাবলি ও ডিসক্লেইমার'
+          : 'AbedonSathi — Terms & Disclaimer';
+        document.getElementById('effectiveDatePill').textContent = isBn
+          ? 'কার্যকর তারিখ: ১৯ ডিসেম্বর ২০২৬'
+          : 'Effective Date: December 19, 2026';
+        var hLink = document.getElementById('heroCrossLink');
+        if (hLink) {
+          hLink.textContent = isBn ? 'প্রাইভেসি পলিসি ↗' : 'Privacy Policy ↗';
+          hLink.href = isBn ? './privacy-policy.html?lang=bn' : './privacy-policy.html';
+        }
+        var fLink = document.getElementById('footerCrossLink');
+        if (fLink) {
+          fLink.textContent = isBn ? '← প্রাইভেসি পলিসি' : '← Privacy Policy';
+          fLink.href = isBn ? './privacy-policy.html?lang=bn' : './privacy-policy.html';
+        }
+      }
+      window.setTermsLang = setTermsLang;
+
+      try {
+        var params = new URLSearchParams(window.location.search);
+        if (params.get('lang') === 'bn') setTermsLang('bn');
+      } catch (e) {}
+    })();
   </script>
 </body>
 </html>
