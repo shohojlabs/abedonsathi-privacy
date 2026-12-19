@@ -580,8 +580,8 @@ def _score_candidate_list(path: str, lst: list) -> int:
         return -999
     p = path.lower()
     score = min(len(dicts), 50)
-    if any(bad in p for bad in ("private", "ngo", "corporate", "district", "division", "menu", "banner", "faq", "slider", "footer")):
-        score -= 200
+    if any(bad in p for bad in ("private", "ngo", "corporate", "district", "division", "menu", "banner", "faq", "slider", "footer", "blog", "article", "course", "prep", "study", "quiz", "mcq", "tip", "lesson", "chapter", "topic")):
+        score -= 300
     if any(good in p for good in ("govt", "government", "public")):
         score += 140
     if any(good in p for good in ("job", "circular", "org", "compan", "publish", "content", "result", "item", "data", "list")):
@@ -722,6 +722,13 @@ def parse_job_item(raw: dict) -> Optional[dict]:
             deadline = d
             break
 
+    # Reject blog/study/preparation articles that have neither a direct agency portal nor a deadline/opening count
+    has_direct_sub = bool(extract_teletalk_subdomain(explicit_url))
+    if not has_direct_sub and not deadline and posts <= 0:
+        return None
+    if not has_direct_sub and not org_en and re.search(r"^(?:how\s+do\s+you|how\s+to\s+|what\s+is\s+)", title_en, re.I):
+        return None
+
     subtitle_hint = post_en if (org_en and post_en and post_en.lower() != org_en.lower()) else ""
     return {
         "enTitle": title_en[:125],
@@ -777,6 +784,11 @@ def fetch_alljobs_with_playwright(today_bd: datetime.date) -> List[dict]:
         "google-analytics.com", "googletagmanager.com", "doubleclick.net",
         "facebook.net", "clarity.ms", "fonts.googleapis.com",
     )
+    SKIP_XHR_PATHS = (
+        "blog", "article", "course", "prep", "study", "quiz", "mcq", "model-test",
+        "career", "tip", "news", "video", "book", "syllabus", "subject", "topic",
+        "chapter", "lesson", "faq", "banner", "slider", "testimonial", "private",
+    )
 
     def add_items(items: List[dict]) -> None:
         for it in items:
@@ -816,7 +828,7 @@ def fetch_alljobs_with_playwright(today_bd: datetime.date) -> List[dict]:
                         return
                     u = resp.url
                     ul = u.lower()
-                    if any(sk in ul for sk in SKIP_XHR_HOSTS):
+                    if any(sk in ul for sk in SKIP_XHR_HOSTS) or any(sp in ul for sp in SKIP_XHR_PATHS):
                         return
                     if resp.request.resource_type not in ("xhr", "fetch", "document"):
                         return
@@ -1611,6 +1623,11 @@ def main() -> int:
         if is_blocked_non_circular_url(str(rec.get("url", ""))) and not rec.get("pinned"):
             return
         dl = parse_iso_date(rec.get("deadline", ""))
+        rec_dom = str(rec.get("domain") or "").lower()
+        if rec_dom == "alljobs.teletalk.com.bd" and not rec.get("pinned"):
+            # Only allow genuine job circulars from alljobs.teletalk.com.bd (must have a deadline or openings > 0)
+            if not dl and int(rec.get("posts") or 0) <= 0:
+                return
         if dl and is_expired(dl, today_bd):
             return
         sub = extract_teletalk_subdomain(rec.get("url", ""))
@@ -1651,6 +1668,9 @@ def main() -> int:
             continue
         old_sub = extract_teletalk_subdomain(old_url)
         if old_sub and old_sub in explicitly_expired_subs:
+            continue
+        old_dom = str(old_c.get("domain") or "").lower()
+        if old_dom == "alljobs.teletalk.com.bd" and not old_dl and int(old_c.get("posts") or 0) <= 0:
             continue
         if old_c.get("isLive") or old_dl:
             upsert_record(build_circular_record({
