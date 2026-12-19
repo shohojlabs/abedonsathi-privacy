@@ -1,20 +1,31 @@
 {
-  "updatedAt": "2026-12-19T15:29:20.166943+06:00",
-  "notifiedKeys": [
-    "acc.teletalk.com.bd|",
-    "acc.teletalk.com.bd|acc|",
-    "bbs.teletalk.com.bd|2026-12-31",
-    "bbs.teletalk.com.bd|bbs|2026-12-31",
-    "brri.teletalk.com.bd|brri|2027-01-11",
-    "csjashore.teletalk.com.bd|csjashore|",
-    "dphe.teletalk.com.bd|2027-01-12",
-    "dphe.teletalk.com.bd|dphe|2027-01-12",
-    "erlb.teletalk.com.bd|erlb|2027-01-14",
-    "gsb.teletalk.com.bd|gsb|",
-    "lged.teletalk.com.bd|lged|2027-01-14",
-    "minlandir.teletalk.com.bd|minlandir|2027-01-12",
-    "mora.teletalk.com.bd|2027-01-10",
-    "mora.teletalk.com.bd|mora|2027-01-10",
-    "ndr.teletalk.com.bd|ndr|2026-12-23"
-  ]
+  "updatedAt": "2026-12-19T17:53:24+06:00",
+  "notified": [
+    "acc",
+    "bbs",
+    "brri",
+    "csjashore",
+    "dphe",
+    "erlb",
+    "gsb",
+    "katax",
+    "lged",
+    "minlandir",
+    "mora",
+    "ndr"
+  ],
+  "history": {
+    "acc": "2026-12-19",
+    "bbs": "2026-12-19",
+    "brri": "2026-12-19",
+    "csjashore": "2026-12-19",
+    "dphe": "2026-12-19",
+    "erlb": "2026-12-19",
+    "gsb": "2026-12-19",
+    "katax": "2026-12-19",
+    "lged": "2026-12-19",
+    "minlandir": "2026-12-19",
+    "mora": "2026-12-19",
+    "ndr": "2026-12-19"
+  }
 }
