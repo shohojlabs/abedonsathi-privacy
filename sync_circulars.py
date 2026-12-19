@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-AbedonSathi Live Direct Teletalk Circulars Auto-Sync & FCM Push (v8 — Multi-Circular Subfolder + Acronym + Detail Resolver)
+AbedonSathi Live Direct Teletalk Circulars Auto-Sync & FCM Push (v9 — Legacy TLS + Direct AllJobs Wait + Existing Detail Resolver)
 ====================================================================
 Runs automatically in `abedonsathi-privacy` via `.github/workflows/sync-circulars.yml`
 (`python sync_circulars.py`).
@@ -35,6 +35,7 @@ import os
 import re
 import ssl
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -44,10 +45,12 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 try:
     import requests
+    from requests.adapters import HTTPAdapter
     import urllib3
     urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 except Exception:
     requests = None  # type: ignore
+    HTTPAdapter = object  # type: ignore
 
 try:
     from bs4 import BeautifulSoup
@@ -173,6 +176,8 @@ KNOWN_ORGS: Dict[str, Tuple[str, str]] = {
     "csjashore": ("সিভিল সার্জনের কার্যালয়, যশোর", "Civil Surgeon Office, Jashore (CSJASHORE)"),
     "dcrangamati": ("জেলা প্রশাসকের কার্যালয়, রাঙ্গামাটি", "DC Office, Rangamati (DCRANGAMATI)"),
     "divcombsl": ("বিভাগীয় কমিশনারের কার্যালয়, বরিশাল", "Divisional Commissioner Office, Barishal"),
+    "biwtc": ("বাংলাদেশ অভ্যন্তরীণ নৌ-পরিবহন কর্পোরেশন (BIWTC)", "Bangladesh Inland Water Transport Corporation (BIWTC)"),
+    "pmgcc": ("পোস্টমাস্টার জেনারেলের কার্যালয়, কেন্দ্রীয় সার্কেল (PMGCC)", "Office of the Postmaster General, Central Circle (PMGCC)"),
 }
 
 WATCHLIST_SUBDOMAINS = sorted(KNOWN_ORGS.keys())
@@ -220,9 +225,46 @@ TELETALK_URL_RE = re.compile(
     re.IGNORECASE,
 )
 
-SSL_RELAXED = ssl.create_default_context()
-SSL_RELAXED.check_hostname = False
-SSL_RELAXED.verify_mode = ssl.CERT_NONE
+TELETALK_BARE_DOMAIN_RE = re.compile(
+    r"(?:https?://)?\b([a-z0-9][a-z0-9-]{1,30})\.teletalk\.com\.bd(?:/[^\s\"'<>)\],;]*)?",
+    re.IGNORECASE,
+)
+
+
+def _build_legacy_ssl_context() -> ssl.SSLContext:
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    try:
+        ctx.set_ciphers("DEFAULT:@SECLEVEL=1")
+    except Exception:
+        pass
+    if hasattr(ssl, "OP_LEGACY_SERVER_CONNECT"):
+        ctx.options |= ssl.OP_LEGACY_SERVER_CONNECT
+    return ctx
+
+
+SSL_RELAXED = _build_legacy_ssl_context()
+_THREAD_LOCAL = threading.local()
+
+
+class _LegacyTLSAdapter(HTTPAdapter):  # type: ignore[misc]
+    def init_poolmanager(self, *args: Any, **kwargs: Any) -> None:
+        kwargs["ssl_context"] = _build_legacy_ssl_context()
+        return super().init_poolmanager(*args, **kwargs)
+
+
+def _get_http_session():
+    if requests is None:
+        return None
+    sess = getattr(_THREAD_LOCAL, "session", None)
+    if sess is None:
+        sess = requests.Session()
+        adapter = _LegacyTLSAdapter(pool_connections=16, pool_maxsize=32)
+        sess.mount("https://", adapter)
+        sess.mount("http://", HTTPAdapter(pool_connections=16, pool_maxsize=32))
+        _THREAD_LOCAL.session = sess
+    return sess
 
 
 def to_en_digits(s: str) -> str:
@@ -323,6 +365,8 @@ def clean_org_title(raw: str) -> str:
     t = clean_text(raw)
     t = re.sub(r"\s*\|\s*Powered\s+By\s+Teletalk.*$", "", t, flags=re.I)
     t = re.sub(r"\s*[-|:]\s*(?:Teletalk\s*Bangladesh.*|Teletalk|Home|Online\s*Application.*)$", "", t, flags=re.I)
+    t = re.sub(r"\s*Openings?\s*[:\-]?\s*\d+.*$", "", t, flags=re.I)
+    t = re.sub(r"\s*(?:View\s+job|See\s+openings|Apply\s+now|View\s+details)\s*$", "", t, flags=re.I)
     return t.strip(" -|:")
 
 
@@ -335,11 +379,15 @@ def extract_code(title: str, explicit_code: str = "", url: str = "") -> str:
         sub = extract_teletalk_subdomain(url)
         if sub:
             return re.sub(r"[^A-Za-z0-9]", "", sub).upper()[:14]
-    matches = re.findall(r"\(([A-Za-z0-9\s._-]{2,18})\)", title or "")
+    cleaned_t = clean_org_title(title or "")
+    matches = re.findall(r"\(([A-Za-z0-9\s._-]{2,18})\)", cleaned_t)
     for m in reversed(matches):
         cand = re.sub(r"[^A-Za-z0-9]", "", m).upper()
         if 2 <= len(cand) <= 14 and not cand.isdigit():
             return cand
+    m_trail = re.search(r"\b([A-Z][A-Z0-9]{2,11})\s*$", cleaned_t)
+    if m_trail and m_trail.group(1) not in ("LTD", "PLC", "GOV", "JOB"):
+        return m_trail.group(1)
     words = [
         w for w in re.findall(r"[A-Za-z]+", title or "")
         if w.lower() not in ("of", "the", "and", "for", "in", "office", "ministry", "directorate", "department", "bangladesh")
@@ -449,9 +497,13 @@ def guess_candidate_subdomains(title_en: str = "", title_bn: str = "", code: str
         if c_low and c_low not in ("cs", "dc", "job", "govt"):
             add(c_low)
 
-    combined = f"{title_en or ''} {title_bn or ''}"
+    cleaned_en = clean_org_title(title_en or "")
+    combined = f"{cleaned_en} {clean_org_title(title_bn or '')}"
     for m in re.findall(r"\(([A-Za-z0-9._-]{2,18})\)", combined):
         add(m)
+    for m in re.findall(r"\b([A-Z][A-Z0-9]{2,11})\b", cleaned_en):
+        if m not in ("LTD", "PLC", "GOV", "JOB", "OFFICE", "ZONE", "DHAKA"):
+            add(m)
 
     low = (title_en or "").lower()
     low_clean = re.sub(r"['’`]", "", low)
@@ -489,8 +541,8 @@ def guess_candidate_subdomains(title_en: str = "", title_bn: str = "", code: str
             add(f"judge{d}")
 
     # Full English acronym INCLUDING 'Bangladesh' (e.g. BEPZA, BIAM, BPC, BIWTA)
-    stop_w = {"of", "the", "and", "for", "in", "on", "to", "at", "foundation", "ltd", "limited", "plc", "office"}
-    words_full = [w for w in re.findall(r"[A-Za-z]+", title_en or "") if w.lower() not in stop_w]
+    stop_w = {"of", "the", "and", "for", "in", "on", "to", "at", "foundation", "ltd", "limited", "plc", "office", "openings", "view", "job"}
+    words_full = [w for w in re.findall(r"[A-Za-z]+", cleaned_en) if w.lower() not in stop_w]
     if 2 <= len(words_full) <= 8:
         add("".join(w[0] for w in words_full))
         if len(words_full) >= 4:
@@ -575,8 +627,8 @@ def extract_dates_from_text(text: str, today_bd: datetime.date) -> Tuple[str, st
     deadline = ""
 
     dl_re = re.compile(
-        r"(?:deadline|last\s*date|closing\s*date|ends?\s*(?:on|date)?|application\s*end|"
-        r"আবেদনের\s*শেষ\s*(?:তারিখ|সময়|সময়)|শেষ\s*তারিখ)\s*[:ঃ\-–]?\s*([^\n;|]{4,42})",
+        r"(?:\b(?:deadline|last\s*date|closing\s*date|application\s*end|submission\s*end|ends?\s+on|end\s+date)\b|"
+        r"আবেদনের\s*শেষ\s*(?:তারিখ|সময়|সময়)|শেষ\s*তারিখ)\s*[:ঃ\-–]?\s*([^\n;|]{4,44})",
         re.I,
     )
     for m in dl_re.finditer(s):
@@ -586,8 +638,8 @@ def extract_dates_from_text(text: str, today_bd: datetime.date) -> Tuple[str, st
             break
 
     st_re = re.compile(
-        r"(?:start\s*date|application\s*start|starts?\s*(?:on|from)?|"
-        r"আবেদন\s*শুরু|শুরুর\s*তারিখ)\s*[:ঃ\-–]?\s*([^\n;|]{4,42})",
+        r"(?:\b(?:start\s*date|application\s*start|starts?\s+(?:on|from))\b|"
+        r"আবেদন\s*শুরু|শুরুর\s*তারিখ)\s*[:ঃ\-–]?\s*([^\n;|]{4,44})",
         re.I,
     )
     for m in st_re.finditer(s):
@@ -679,8 +731,9 @@ def http_get_with_final_url(
     }
     for attempt in range(retries + 1):
         try:
-            if requests is not None:
-                resp = requests.get(url, headers=headers, timeout=timeout, verify=False, allow_redirects=True)
+            sess = _get_http_session()
+            if sess is not None:
+                resp = sess.get(url, headers=headers, timeout=timeout, verify=False, allow_redirects=True)
                 if resp.status_code >= 400:
                     return None, url
                 resp.encoding = resp.encoding or "utf-8"
@@ -1002,14 +1055,16 @@ def _extract_detail_fields_from_json(data: Any, today_bd: datetime.date) -> Tupl
 def fetch_alljobs_with_playwright(
     today_bd: datetime.date,
     resolved_cache: Optional[Dict[str, dict]] = None,
+    existing_unresolved: Optional[List[dict]] = None,
 ) -> List[dict]:
     """
     Launches headless Chromium via Playwright on AllJobs Teletalk:
-    1. Opens homepage -> clicks GOVERNMENT JOBS -> paginates all govt job pages.
-    2. Intercepts live JSON XHR/Fetch responses and parses rendered DOM cards.
-    3. Detail-Page Resolver (Smart Cached): for any active AllJobs item missing a direct
-       *.teletalk.com.bd link or deadline, opens its AllJobs detail page in the same browser
-       session to extract the real Apply URL + exact deadline + post count, and caches it!
+    1. Opens https://alljobs.teletalk.com.bd/jobs/government directly and waits explicitly for
+       job links to render (with homepage GOVERNMENT JOBS fallback if needed).
+    2. Intercepts live JSON XHR/Fetch responses and parses rendered DOM cards across all pages.
+    3. Smart-Cached Detail-Page Resolver: visits EVERY unresolved AllJobs detail URL (both
+       freshly scraped AND existing ones from circulars.json) to extract the direct
+       *.teletalk.com.bd apply link (full URL OR bare domain) + exact deadline + post count!
     """
     try:
         from playwright.sync_api import sync_playwright
@@ -1019,6 +1074,8 @@ def fetch_alljobs_with_playwright(
 
     if resolved_cache is None:
         resolved_cache = {}
+    if existing_unresolved is None:
+        existing_unresolved = []
 
     today_iso = today_bd.isoformat()
     collected: List[dict] = []
@@ -1029,11 +1086,12 @@ def fetch_alljobs_with_playwright(
     SKIP_XHR_HOSTS = (
         "google-analytics.com", "googletagmanager.com", "doubleclick.net",
         "facebook.net", "clarity.ms", "fonts.googleapis.com",
+        "adtrafficquality.google", "googlesyndication.com", "googleadservices.com", "gstatic.com",
     )
     SKIP_XHR_PATHS = (
         "blog", "article", "course", "prep", "study", "quiz", "mcq", "model-test",
         "career", "tip", "news", "video", "book", "syllabus", "subject", "topic",
-        "chapter", "lesson", "faq", "banner", "slider", "testimonial", "private",
+        "chapter", "lesson", "faq", "banner", "slider", "testimonial", "private", "sodar",
     )
 
     def add_items(items: List[dict]) -> None:
@@ -1041,10 +1099,69 @@ def fetch_alljobs_with_playwright(
             dl = it.get("deadline", "")
             if dl and is_expired(dl, today_bd):
                 continue
-            k = (it.get("code", "").upper(), it.get("enTitle", "").lower()[:50])
+            k = (it.get("code", "").upper(), clean_org_title(it.get("enTitle", "")).lower()[:50])
             if k not in seen_keys:
                 seen_keys.add(k)
                 collected.append(it)
+
+    def extract_dom_cards_now(page) -> List[dict]:
+        dom_cards = page.evaluate(r"""() => {
+            const out = [];
+            const seen = new Set();
+            const anchors = Array.from(document.querySelectorAll('a[href]'));
+            for (const a of anchors) {
+                if (a.closest('footer, header, nav')) continue;
+                const href = a.href || '';
+                if (!href || seen.has(href)) continue;
+                if (/^https?:\/\/(?:www\.|my\.|vas\.|care\.|corporate\.|selfcare\.)?teletalk\.com\.bd(?:\/|$)/i.test(href)) continue;
+                const isJob = /\/(?:jobs\/government|government-jobs|job|circular)\/[a-z0-9_-]{2,}/i.test(href) ||
+                    (/^https?:\/\/[a-z0-9-]+\.teletalk\.com\.bd/i.test(href) && !/(?:alljobs|www)\.teletalk\.com\.bd/i.test(href));
+                if (!isJob) continue;
+                if (/\/(?:login|register|signup|profile|about|contact|faq|privacy|terms|private)/i.test(href)) continue;
+                seen.add(href);
+                let card = a.closest('article, tr, li, .card, [class*="card"], [class*="job"], div') || a;
+                if (card && (card.innerText || '').length > 650 && a.parentElement) card = a.parentElement;
+                out.push({
+                    href,
+                    linkText: (a.innerText || '').trim(),
+                    cardText: (card ? (card.innerText || '') : '').trim().slice(0, 500)
+                });
+            }
+            return out;
+        }""") or []
+
+        dom_items: List[dict] = []
+        for c in dom_cards:
+            href = normalize_url(c.get("href") or "")
+            if not href or is_blocked_non_circular_url(href):
+                continue
+            card_txt = clean_text(c.get("cardText") or "")
+            link_txt = clean_text(c.get("linkText") or "")
+            title = link_txt
+            if not title or title.lower() in ("view job", "apply", "apply now", "details", "see openings", "view", "view details"):
+                first_line = (c.get("cardText") or "").split("\n")[0].strip()
+                title = clean_org_title(first_line)
+            title = clean_org_title(title)
+            if len(title) < 4:
+                continue
+            st, dl = extract_dates_from_text(card_txt, today_bd)
+            if dl and is_expired(dl, today_bd):
+                continue
+            sub = extract_teletalk_subdomain(href)
+            code = sub.upper()[:14] if sub else extract_code(title, "", href)
+            dom_items.append({
+                "enTitle": title[:125],
+                "bnTitle": title[:125],
+                "postHint": "",
+                "code": code,
+                "explicitUrl": href if sub else "",
+                "alljobsUrl": href,
+                "posts": extract_post_count(card_txt),
+                "startDate": st,
+                "deadline": dl,
+                "source": "playwright_dom",
+            })
+        return dom_items
 
     try:
         with sync_playwright() as p:
@@ -1061,7 +1178,8 @@ def fetch_alljobs_with_playwright(
             page = context.new_page()
 
             def route_filter(route):
-                if route.request.resource_type in ("image", "media", "font"):
+                u_low = route.request.url.lower()
+                if route.request.resource_type in ("image", "media", "font") or any(h in u_low for h in SKIP_XHR_HOSTS):
                     route.abort()
                 else:
                     route.continue_()
@@ -1109,52 +1227,56 @@ def fetch_alljobs_with_playwright(
 
             page.on("response", on_response)
 
-            # Step 1: Open AllJobs homepage and click GOVERNMENT JOBS card (triggers real SPA API)
-            print("[INFO] Layer 1 (Playwright): Opening https://alljobs.teletalk.com.bd/ ...")
+            # Step 1: Go directly to /jobs/government and wait explicitly for job cards to render
+            print(f"[INFO] Layer 1 (Playwright): Opening {ALLJOBS_GOVT_URL} ...")
+            got_dom_cards = False
             try:
-                page.goto("https://alljobs.teletalk.com.bd/", wait_until="domcontentloaded", timeout=30000)
+                page.goto(ALLJOBS_GOVT_URL, wait_until="domcontentloaded", timeout=30000)
                 try:
-                    page.wait_for_load_state("networkidle", timeout=14000)
+                    page.wait_for_selector('a[href*="/jobs/government/"]', timeout=16000)
+                    got_dom_cards = True
                 except Exception:
-                    page.wait_for_timeout(4500)
-                clicked_govt = page.evaluate("""() => {
-                    const els = Array.from(document.querySelectorAll('a, button, div, span, h2, h3, p'));
-                    for (const el of els) {
-                        const txt = (el.innerText || '').trim().toUpperCase();
-                        if (txt === 'GOVERNMENT JOBS' || (txt.includes('GOVERNMENT JOBS') && txt.length < 40)) {
-                            const clickable = el.closest('a, button, [role="button"], .card, [class*="card"]') || el;
-                            clickable.click();
-                            return true;
-                        }
-                    }
-                    return false;
-                }""")
-                if clicked_govt:
-                    print("[INFO] Clicked GOVERNMENT JOBS on AllJobs homepage; waiting for job list...")
-                    try:
-                        page.wait_for_load_state("networkidle", timeout=15000)
-                    except Exception:
-                        page.wait_for_timeout(4500)
-            except Exception as home_exc:
-                print(f"[WARN] Playwright homepage step note: {home_exc}")
+                    page.wait_for_timeout(3500)
+            except Exception as nav_exc:
+                print(f"[WARN] Playwright direct /jobs/government note: {nav_exc}")
 
-            # Step 2: If still on homepage or got few items, directly open /jobs/government
-            if len(collected) < 3 and "/jobs/government" not in (page.url or "").lower():
+            # Step 2: If direct route didn't render job links, open homepage & click GOVERNMENT JOBS
+            if not got_dom_cards and len(collected) < 3:
+                print("[INFO] Trying AllJobs homepage -> GOVERNMENT JOBS navigation...")
                 try:
-                    page.goto(ALLJOBS_GOVT_URL, wait_until="domcontentloaded", timeout=30000)
-                    try:
-                        page.wait_for_load_state("networkidle", timeout=14000)
-                    except Exception:
-                        page.wait_for_timeout(4500)
-                except Exception as nav_exc:
-                    print(f"[WARN] Playwright /jobs/government note: {nav_exc}")
+                    page.goto("https://alljobs.teletalk.com.bd/", wait_until="domcontentloaded", timeout=28000)
+                    page.wait_for_timeout(3000)
+                    clicked_govt = page.evaluate(r"""() => {
+                        const els = Array.from(document.querySelectorAll('a, button, div, span, h2, h3, p'));
+                        for (const el of els) {
+                            const txt = (el.innerText || '').trim().toUpperCase();
+                            if (txt === 'GOVERNMENT JOBS' || (txt.includes('GOVERNMENT JOBS') && txt.length < 40)) {
+                                const clickable = el.closest('a, button, [role="button"], .card, [class*="card"]') || el;
+                                clickable.click();
+                                return true;
+                            }
+                        }
+                        return false;
+                    }""")
+                    if clicked_govt:
+                        try:
+                            page.wait_for_selector('a[href*="/jobs/government/"]', timeout=16000)
+                        except Exception:
+                            page.wait_for_timeout(4500)
+                except Exception as home_exc:
+                    print(f"[WARN] Playwright homepage fallback note: {home_exc}")
 
-            # Step 3: Scroll & step through pagination up to 8 pages
-            for _ in range(8):
+            # Step 3: Extract DOM cards on Page 1, then step through pagination up to 8 pages
+            for page_idx in range(8):
                 try:
                     page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-                    page.wait_for_timeout(1100)
-                    clicked = page.evaluate("""() => {
+                    page.wait_for_timeout(900)
+                    dom_batch = extract_dom_cards_now(page)
+                    if dom_batch:
+                        add_items(dom_batch)
+                        if page_idx == 0:
+                            print(f"[OK] Playwright DOM pass captured {len(dom_batch)} job link(s) on page 1 ({page.url}).")
+                    clicked = page.evaluate(r"""() => {
                         const btns = Array.from(document.querySelectorAll('button, a'));
                         for (const b of btns) {
                             if (b.disabled || b.getAttribute('aria-disabled') === 'true') continue;
@@ -1168,79 +1290,36 @@ def fetch_alljobs_with_playwright(
                     }""")
                     if not clicked:
                         break
-                    page.wait_for_timeout(1800)
+                    page.wait_for_timeout(2000)
                 except Exception:
                     break
 
-            # Step 4: Rendered DOM link/card extraction
-            try:
-                cur_url = page.url or ""
-                dom_cards = page.evaluate("""() => {
-                    const out = [];
-                    const seen = new Set();
-                    const anchors = Array.from(document.querySelectorAll('a[href]'));
-                    for (const a of anchors) {
-                        if (a.closest('footer, header, nav')) continue;
-                        const href = a.href || '';
-                        if (!href || seen.has(href)) continue;
-                        if (/^https?:\/\/(?:www\.|my\.|vas\.|care\.|corporate\.|selfcare\.)?teletalk\.com\.bd(?:\/|$)/i.test(href)) continue;
-                        const isJob = /\/(?:jobs|job|circular|government|govt)\/[a-z0-9_-]{2,}/i.test(href) ||
-                            (/^https?:\/\/[a-z0-9-]+\.teletalk\.com\.bd/i.test(href) && !/(?:alljobs|www)\.teletalk\.com\.bd/i.test(href));
-                        if (!isJob) continue;
-                        if (/\/(?:login|register|signup|profile|about|contact|faq|privacy|terms)/i.test(href)) continue;
-                        seen.add(href);
-                        let card = a.closest('article, tr, li, .card, [class*="card"], [class*="job"], div') || a;
-                        if (card && (card.innerText || '').length > 650 && a.parentElement) card = a.parentElement;
-                        out.push({
-                            href,
-                            linkText: (a.innerText || '').trim(),
-                            cardText: (card ? (card.innerText || '') : '').trim().slice(0, 500)
-                        });
-                    }
-                    return out;
-                }""") or []
-
-                dom_items: List[dict] = []
-                for c in dom_cards:
-                    href = normalize_url(c.get("href") or "")
-                    if not href or is_blocked_non_circular_url(href):
-                        continue
-                    card_txt = clean_text(c.get("cardText") or "")
-                    link_txt = clean_text(c.get("linkText") or "")
-                    title = link_txt
-                    if not title or title.lower() in ("view job", "apply", "apply now", "details", "see openings", "view", "view details"):
-                        first_line = (c.get("cardText") or "").split("\n")[0].strip()
-                        title = clean_org_title(first_line)
-                    title = clean_org_title(title)
-                    if len(title) < 4:
-                        continue
-                    st, dl = extract_dates_from_text(card_txt, today_bd)
-                    if dl and is_expired(dl, today_bd):
-                        continue
-                    sub = extract_teletalk_subdomain(href)
-                    code = sub.upper()[:14] if sub else extract_code(title, "", href)
-                    dom_items.append({
-                        "enTitle": title[:125],
-                        "bnTitle": title[:125],
-                        "postHint": "",
-                        "code": code,
-                        "explicitUrl": href if sub else "",
-                        "alljobsUrl": href,
-                        "posts": extract_post_count(card_txt),
-                        "startDate": st,
-                        "deadline": dl,
-                        "source": "playwright_dom",
-                    })
-                if dom_items:
-                    print(f"[OK] Playwright DOM pass captured {len(dom_items)} job link(s) on {cur_url}")
-                    add_items(dom_items)
-            except Exception as dom_exc:
-                print(f"[WARN] Playwright DOM extract note: {dom_exc}")
+            # Step 4: Merge any existing unresolved alljobs detail URLs from circulars.json into Detail Resolver queue
+            collected_aj_urls = {normalize_url(x.get("alljobsUrl") or "").lower() for x in collected if x.get("alljobsUrl")}
+            existing_detail_targets: List[dict] = []
+            for ex in existing_unresolved:
+                ex_url = normalize_url(str(ex.get("url") or ""))
+                if not ex_url or "alljobs.teletalk.com.bd/" not in ex_url.lower() or is_blocked_non_circular_url(ex_url):
+                    continue
+                if ex_url.lower() in collected_aj_urls:
+                    continue
+                existing_detail_targets.append({
+                    "enTitle": clean_org_title(str(ex.get("enTitle") or ex.get("bnTitle") or "")),
+                    "bnTitle": clean_org_title(str(ex.get("bnTitle") or ex.get("enTitle") or "")),
+                    "postHint": "",
+                    "code": str(ex.get("code") or ""),
+                    "explicitUrl": "",
+                    "alljobsUrl": ex_url,
+                    "posts": int(ex.get("posts") or 0),
+                    "startDate": str(ex.get("startDate") or ""),
+                    "deadline": str(ex.get("deadline") or ""),
+                    "source": "existing_detail",
+                })
 
             # Step 5: Smart-Cached AllJobs Detail-Page Resolver (resolves direct *.teletalk.com.bd URL + real deadline)
             detail_targets: List[dict] = []
             cache_hits = 0
-            for it in collected:
+            for it in collected + existing_detail_targets:
                 aj_url = normalize_url(it.get("alljobsUrl") or "")
                 has_direct = bool(extract_teletalk_subdomain(it.get("explicitUrl", "")))
                 has_dl = bool(it.get("deadline"))
@@ -1251,7 +1330,7 @@ def fetch_alljobs_with_playwright(
                     c_url = normalize_url(cached.get("url", ""))
                     c_checked = str(cached.get("checkedAt") or "")
                     cache_fresh = bool(c_checked and c_checked >= (today_bd - datetime.timedelta(days=10)).isoformat())
-                    if cache_fresh and (not c_dl or not is_expired(c_dl, today_bd)):
+                    if cache_fresh and (c_url or c_dl) and (not c_dl or not is_expired(c_dl, today_bd)):
                         if c_url and not has_direct and not is_blocked_non_circular_url(c_url):
                             it["explicitUrl"] = c_url
                             has_direct = True
@@ -1286,34 +1365,48 @@ def fetch_alljobs_with_playwright(
                         continue
                     detail_capture_box.update({"active": True, "url": "", "startDate": "", "deadline": "", "posts": 0})
                     try:
-                        page.goto(aj_url, wait_until="domcontentloaded", timeout=16000)
+                        page.goto(aj_url, wait_until="domcontentloaded", timeout=18000)
                         try:
-                            page.wait_for_load_state("networkidle", timeout=6500)
+                            page.wait_for_load_state("networkidle", timeout=7000)
                         except Exception:
-                            page.wait_for_timeout(2000)
+                            page.wait_for_timeout(2500)
+                        page.wait_for_timeout(1200)
 
-                        dom_detail = page.evaluate("""() => {
+                        dom_detail = page.evaluate(r"""() => {
                             const links = [];
-                            for (const a of Array.from(document.querySelectorAll('a[href]'))) {
+                            for (const a of Array.from(document.querySelectorAll('a[href], iframe[src]'))) {
                                 if (a.closest('footer, header, nav')) continue;
-                                links.push(a.href || '');
+                                const u = a.href || a.src || '';
+                                if (u) links.push(u);
                             }
-                            const bodyTxt = (document.body ? (document.body.innerText || '') : '').slice(0, 6000);
-                            return { links, bodyTxt };
+                            for (const el of Array.from(document.querySelectorAll('[onclick], button'))) {
+                                if (el.closest('footer, header, nav')) continue;
+                                const oc = el.getAttribute('onclick') || '';
+                                if (oc) links.push(oc);
+                            }
+                            const htmlSnippet = (document.body ? (document.body.innerHTML || '') : '').slice(0, 25000);
+                            const bodyTxt = (document.body ? (document.body.innerText || '') : '').slice(0, 8000);
+                            return { links, bodyTxt, htmlSnippet };
                         }""") or {}
 
                         d_url = detail_capture_box["url"]
                         if not d_url:
                             for raw_l in dom_detail.get("links") or []:
-                                nl = normalize_url(raw_l)
-                                if nl and extract_teletalk_subdomain(nl) and not is_blocked_non_circular_url(nl):
-                                    d_url = nl
+                                for m_b in TELETALK_BARE_DOMAIN_RE.finditer(str(raw_l)):
+                                    nl = normalize_url(m_b.group(0))
+                                    if nl and extract_teletalk_subdomain(nl) and not is_blocked_non_circular_url(nl):
+                                        d_url = nl
+                                        break
+                                if d_url:
                                     break
                         if not d_url:
-                            for m_t in TELETALK_URL_RE.finditer(dom_detail.get("bodyTxt") or ""):
-                                nl = normalize_url(m_t.group(0))
-                                if nl and extract_teletalk_subdomain(nl) and not is_blocked_non_circular_url(nl):
-                                    d_url = nl
+                            for blob in (dom_detail.get("bodyTxt") or "", dom_detail.get("htmlSnippet") or ""):
+                                for m_b in TELETALK_BARE_DOMAIN_RE.finditer(blob):
+                                    nl = normalize_url(m_b.group(0))
+                                    if nl and extract_teletalk_subdomain(nl) and not is_blocked_non_circular_url(nl):
+                                        d_url = nl
+                                        break
+                                if d_url:
                                     break
 
                         dom_st, dom_dl = extract_dates_from_text(dom_detail.get("bodyTxt") or "", today_bd)
@@ -1332,13 +1425,16 @@ def fetch_alljobs_with_playwright(
                         if d_posts > int(it.get("posts") or 0):
                             it["posts"] = d_posts
 
-                        resolved_cache[aj_url] = {
-                            "url": it.get("explicitUrl") or "",
-                            "deadline": it.get("deadline") or "",
-                            "startDate": it.get("startDate") or "",
-                            "posts": int(it.get("posts") or 0),
-                            "checkedAt": today_iso,
-                        }
+                        if it.get("explicitUrl") or it.get("deadline"):
+                            resolved_cache[aj_url] = {
+                                "url": it.get("explicitUrl") or "",
+                                "deadline": it.get("deadline") or "",
+                                "startDate": it.get("startDate") or "",
+                                "posts": int(it.get("posts") or 0),
+                                "checkedAt": today_iso,
+                            }
+                            if it.get("source") == "existing_detail":
+                                add_items([it])
                     except Exception:
                         pass
                     finally:
@@ -1350,7 +1446,6 @@ def fetch_alljobs_with_playwright(
     except Exception as exc:
         print(f"[WARN] Playwright AllJobs pass failed: {exc}")
 
-    # Filter out any items whose newly resolved deadline is already expired
     collected = [it for it in collected if not (it.get("deadline") and is_expired(it["deadline"], today_bd))]
     if intercepted_json_urls:
         print(f"[DEBUG] Playwright JSON endpoints seen: {intercepted_json_urls[:6]}")
@@ -1577,7 +1672,7 @@ def _find_ongoing_circular_suburl(body: str, base_url: str, sub: str) -> str:
     """
     if not body:
         return ""
-    prev_m = re.search(r"previous\s+circulars?", body, re.I)
+    prev_m = re.search(r"(?:previous|old|archived|earlier)\s+circulars?", body, re.I)
     active_html = body[: prev_m.start()] if prev_m else body
 
     ongoing_m = re.search(r"(?:ongoing|current)\s+circulars?", active_html, re.I)
@@ -1674,7 +1769,7 @@ def probe_teletalk_portal(
                 body, final_url = sub_body, sub_final
 
     # Strip "Previous Circular" archive text before extracting deadline so old 2023/2024 deadlines don't cause false expiry
-    prev_cut = re.search(r"previous\s+circulars?", body, re.I)
+    prev_cut = re.search(r"(?:previous|old|archived|earlier)\s+circulars?", body, re.I)
     active_body_for_dates = body[: prev_cut.start()] if prev_cut else body
     plain = clean_text(active_body_for_dates)
 
@@ -1760,9 +1855,13 @@ def build_circular_record(item: dict, resolved_portal_url: str, today_bd: dateti
     deadline = parse_iso_date(item.get("deadline", ""))
     post_hint = clean_text(item.get("postHint") or "")
 
-    known_bn, known_en = KNOWN_ORGS.get(sub, ("", ""))
+    known_bn, known_en = KNOWN_ORGS.get(sub or code.lower(), ("", ""))
     en_title = clean_org_title(item.get("enTitle") or "") or known_en or f"{code} Recruitment Portal"
-    bn_title = clean_org_title(item.get("bnTitle") or "") or known_bn or en_title
+    raw_bn = clean_org_title(item.get("bnTitle") or "")
+    if known_bn and not re.search(r"[\u0980-\u09FF]", raw_bn):
+        bn_title = known_bn
+    else:
+        bn_title = raw_bn or known_bn or en_title
 
     is_upcoming = bool(start_date and start_date > today_bd.isoformat())
     is_live = False if code == "ALLJOBS" else (not is_upcoming)
@@ -2032,7 +2131,7 @@ def main() -> int:
     now_bd = datetime.datetime.now(BD_TZ)
     today_bd = now_bd.date()
     today_iso = today_bd.isoformat()
-    print(f"[INFO] Starting AbedonSathi Auto-Sync (v8 — Subfolder + Acronym + Detail Resolver) at {now_bd.isoformat()}")
+    print(f"[INFO] Starting AbedonSathi Auto-Sync (v9 — Legacy TLS + Direct AllJobs + Existing Resolver) at {now_bd.isoformat()}")
 
     existing_raw = load_json_safe(OUTPUT_PATH)
     existing = existing_raw if isinstance(existing_raw, dict) else {}
@@ -2043,8 +2142,19 @@ def main() -> int:
     notified_keys, notified_dated, resolved_cache = load_notified_history(HISTORY_PATH)
     initial_cache_snapshot = json.dumps(resolved_cache, sort_keys=True, ensure_ascii=False)
 
+    existing_unresolved = [
+        c for c in (existing.get("circulars") or [])
+        if isinstance(c, dict)
+        and str(c.get("code") or "").upper() != "ALLJOBS"
+        and str(c.get("domain") or "").lower() == "alljobs.teletalk.com.bd"
+    ]
+
     # Layer 1: Playwright Headless Chromium on AllJobs + Smart-Cached Detail-Page Resolver
-    raw_alljobs = fetch_alljobs_with_playwright(today_bd, resolved_cache=resolved_cache)
+    raw_alljobs = fetch_alljobs_with_playwright(
+        today_bd,
+        resolved_cache=resolved_cache,
+        existing_unresolved=existing_unresolved,
+    )
     if not raw_alljobs:
         raw_alljobs = fetch_alljobs_http_fallback()
     print(f"[INFO] Layer 1 (AllJobs) total active candidates: {len(raw_alljobs)}")
@@ -2101,7 +2211,10 @@ def main() -> int:
                     probed_items[sub] = item
             except Exception:
                 pass
+    missed_priority = sorted(s for s in alljobs_priority_subs if s not in probed_items and s not in explicitly_expired_subs)
     print(f"[OK] Layer 3 live verified portals: {len(probed_items)} | Explicitly expired: {len(explicitly_expired_subs)}")
+    if missed_priority:
+        print(f"[DEBUG] Priority subs without Layer 3 hit ({len(missed_priority)}): {missed_priority[:15]}")
 
     # Layer 4: Clean Deduplicated Merge (also merges AllJobs entry with its resolved direct *.teletalk.com.bd portal!)
     records_by_key: Dict[str, dict] = {}
