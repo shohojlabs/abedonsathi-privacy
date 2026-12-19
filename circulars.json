@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "source": "alljobs.teletalk.com.bd + official *.teletalk.com.bd portals",
   "disclaimer": "Unofficial personal job helper feed. All links point directly to official *.teletalk.com.bd / *.gov.bd portals.",
-  "updatedAt": "2026-12-19T17:51:31+06:00",
+  "updatedAt": "2026-12-19T18:10:39+06:00",
   "notice": {
     "enabled": false,
     "bnText": "টেলিটক সার্ভার ব্যস্ত থাকলে রাত ১২টার পর আবেদন করার চেষ্টা করুন।",
@@ -10,14 +10,14 @@
   },
   "circulars": [
     {
-      "badge": "AL",
+      "badge": "AJ",
       "domain": "alljobs.teletalk.com.bd",
       "url": "https://alljobs.teletalk.com.bd/",
       "code": "ALLJOBS",
       "bnTitle": "AllJobs Teletalk (অলজবস পোর্টাল)",
       "enTitle": "AllJobs Teletalk Official Portal",
-      "bnSub": "alljobs.teletalk.com.bd",
-      "enSub": "alljobs.teletalk.com.bd",
+      "bnSub": "সকল সরকারি চাকরির মূল পোর্টাল • alljobs.teletalk.com.bd",
+      "enSub": "Master BD govt job portal • alljobs.teletalk.com.bd",
       "startDate": "",
       "deadline": "",
       "posts": 0,
@@ -31,7 +31,7 @@
       "url": "https://katax.teletalk.com.bd/",
       "code": "KATAX",
       "bnTitle": "কর কমিশনারের কার্যালয়, কর আপিল অঞ্চল-খুলনা (KATAX)",
-      "enTitle": "Office of the Commissioner of Taxes - KATAX | Powered By Teletalk",
+      "enTitle": "Office of the Commissioner of Taxes - KATAX",
       "bnSub": "শেষ: ২০ ডিসে • katax.teletalk.com.bd",
       "enSub": "Ends: 20 Dec • katax.teletalk.com.bd",
       "startDate": "",
@@ -216,6 +216,22 @@
       "pinned": false,
       "isUpcoming": false,
       "isLive": true
+    },
+    {
+      "badge": "TL",
+      "domain": "www.teletalk.com.bd",
+      "url": "https://www.teletalk.com.bd/bn/",
+      "code": "TL",
+      "bnTitle": "Teletalk Bangladesh Ltd",
+      "enTitle": "Teletalk Bangladesh Ltd",
+      "bnSub": "www.teletalk.com.bd",
+      "enSub": "www.teletalk.com.bd",
+      "startDate": "",
+      "deadline": "",
+      "posts": 0,
+      "pinned": false,
+      "isUpcoming": false,
+      "isLive": true
     }
   ],
   "notifications": [
@@ -224,7 +240,7 @@
       "category": "deadline",
       "code": "KATAX",
       "bnTitle": "কর কমিশনারের কার্যালয়, কর আপিল অঞ্চল-খুলনা (KATAX) — সময় শেষের পথে",
-      "enTitle": "Office of the Commissioner of Taxes - KATAX | Powered By Teletalk — Closing Soon",
+      "enTitle": "Office of the Commissioner of Taxes - KATAX — Closing Soon",
       "bnBody": "আবেদনের শেষ তারিখ: ২০ ডিসে (মাত্র ১ দিন বাকি)। সরাসরি আবেদন করতে ট্যাপ করুন।",
       "enBody": "Application deadline: 20 Dec (1 day(s) left). Tap to apply.",
       "timeBn": "মাত্র ১ দিন বাকি",
@@ -236,7 +252,7 @@
       "category": "circular",
       "code": "KATAX",
       "bnTitle": "কর কমিশনারের কার্যালয়, কর আপিল অঞ্চল-খুলনা (KATAX)",
-      "enTitle": "Office of the Commissioner of Taxes - KATAX | Powered By Teletalk",
+      "enTitle": "Office of the Commissioner of Taxes - KATAX",
       "bnBody": "চলমান নিয়োগ বিজ্ঞপ্তি • শেষ: ২০ ডিসে • katax.teletalk.com.bd। সরাসরি আবেদন করতে ট্যাপ করুন।",
       "enBody": "Active recruitment circular • Ends: 20 Dec • katax.teletalk.com.bd. Tap to open official portal.",
       "timeBn": "১৯ ডিসে",
@@ -374,6 +390,18 @@
       "timeBn": "১৯ ডিসে",
       "timeEn": "19 Dec",
       "url": "https://gsb.teletalk.com.bd/"
+    },
+    {
+      "id": "live_9d87c44bd4",
+      "category": "circular",
+      "code": "TL",
+      "bnTitle": "Teletalk Bangladesh Ltd",
+      "enTitle": "Teletalk Bangladesh Ltd",
+      "bnBody": "চলমান নিয়োগ বিজ্ঞপ্তি • www.teletalk.com.bd। সরাসরি আবেদন করতে ট্যাপ করুন।",
+      "enBody": "Active recruitment circular • www.teletalk.com.bd. Tap to open official portal.",
+      "timeBn": "১৯ ডিসে",
+      "timeEn": "19 Dec",
+      "url": "https://www.teletalk.com.bd/bn/"
     }
   ]
 }
